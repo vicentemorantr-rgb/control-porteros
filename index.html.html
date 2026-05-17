@@ -284,25 +284,37 @@ textarea.fc{resize:vertical;min-height:70px}
   <div class="page" id="page-backup">
     <div style="background:var(--blue-light);border-radius:var(--radius);padding:14px;margin-bottom:16px">
       <div style="font-size:14px;font-weight:600;color:var(--blue);margin-bottom:6px">📱 ↔️ 💻 Sincronización entre dispositivos</div>
-      <div style="font-size:13px;color:var(--text2)">Exporta los datos desde un dispositivo, guarda el fichero en Drive o envíatelo por WhatsApp/email, e impórtalo en el otro dispositivo.</div>
+      <div style="font-size:13px;color:var(--text2)">Funciona en móvil y ordenador. En el móvil usa <strong>Copiar/Pegar texto</strong>. En el ordenador puedes usar también el fichero.</div>
     </div>
 
     <div class="stitle">Exportar datos</div>
     <div class="ic" style="margin-bottom:12px">
       <div class="it">📤 Guardar copia de seguridad</div>
-      <div style="font-size:13px;color:var(--text2);margin-bottom:12px">Se descargará un fichero <strong>.json</strong> con todos tus datos: clubes, porteros, entrenamientos y partidos.</div>
       <div id="backup-info" style="font-size:13px;color:var(--text2);margin-bottom:12px"></div>
-      <button class="btn" onclick="exportarDatos()">📥 Descargar copia de seguridad</button>
+      <button class="btn" onclick="exportarDatos()">💾 Descargar fichero (ordenador)</button>
+      <button class="btn2" style="margin-top:8px" onclick="exportarTexto()">📋 Mostrar texto para copiar (móvil)</button>
+      <div id="export-text-area" style="display:none;margin-top:10px">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">Pulsa el botón para copiar todo el texto y pégalo en WhatsApp, email o una nota:</div>
+        <textarea id="export-textarea" class="fc" rows="5" readonly style="font-size:9px;font-family:monospace;background:var(--gray)"></textarea>
+        <button class="btn" style="margin-top:6px" onclick="copiarTexto()">📋 Copiar todo el texto</button>
+        <div id="copy-ok" style="font-size:13px;color:var(--green);margin-top:6px;text-align:center;display:none">✅ ¡Copiado! Pégalo donde quieras guardarlo.</div>
+      </div>
     </div>
 
     <div class="stitle">Importar datos</div>
     <div class="ic">
-      <div class="it">📂 Restaurar desde fichero</div>
-      <div style="font-size:13px;color:var(--text2);margin-bottom:12px">Selecciona el fichero <strong>.json</strong> que exportaste anteriormente. <span style="color:var(--amber);font-weight:600">⚠️ Esto reemplazará todos los datos actuales.</span></div>
-      <label style="display:block;width:100%;padding:13px;background:var(--gray);border:2px dashed var(--border);border-radius:var(--radius);text-align:center;cursor:pointer;font-size:14px;color:var(--blue);font-weight:600">
+      <div class="it">📂 Restaurar copia de seguridad</div>
+      <div style="font-size:13px;color:var(--amber);font-weight:600;margin-bottom:12px">⚠️ Esto reemplazará todos los datos actuales.</div>
+
+      <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px">Opción 1 — Fichero (ordenador)</div>
+      <label style="display:block;width:100%;padding:11px;background:var(--gray);border:2px dashed var(--border);border-radius:var(--radius);text-align:center;cursor:pointer;font-size:14px;color:var(--blue);font-weight:600;margin-bottom:14px">
         📂 Seleccionar fichero .json
-        <input type="file" accept=".json" id="import-file" style="display:none" onchange="importarDatos(this)">
+        <input type="file" accept=".json,text/plain,.txt" id="import-file" style="display:none" onchange="importarFichero(this)">
       </label>
+
+      <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px">Opción 2 — Pegar texto (móvil)</div>
+      <textarea id="import-textarea" class="fc" rows="5" placeholder="Pega aquí el texto del backup..." style="font-size:9px;font-family:monospace"></textarea>
+      <button class="btn" style="margin-top:8px" onclick="importarTexto()">📥 Restaurar desde texto pegado</button>
       <div id="import-status" style="margin-top:10px;font-size:13px;text-align:center"></div>
     </div>
 
@@ -322,12 +334,37 @@ textarea.fc{resize:vertical;min-height:70px}
 <div class="toast" id="toast"></div>
 
 <script>
-// ── STORAGE ──
-function ld(k){try{return JSON.parse(localStorage.getItem(k))||null}catch{return null}}
-function sv(k,v){localStorage.setItem(k,JSON.stringify(v))}
+// ── INDEXEDDB STORAGE (funciona en móvil y ordenador sin límite de espacio) ──
+const DB_NAME='ControlPorteros',DB_VER=1,STORE='datos';
+let idb=null;
+
+function abrirIDB(){
+  return new Promise((res,rej)=>{
+    const req=indexedDB.open(DB_NAME,DB_VER);
+    req.onupgradeneeded=e=>{e.target.result.createObjectStore(STORE)};
+    req.onsuccess=e=>{idb=e.target.result;res(idb)};
+    req.onerror=e=>{rej(e)};
+  });
+}
+function idbGet(k){
+  return new Promise((res,rej)=>{
+    const tx=idb.transaction(STORE,'readonly');
+    const req=tx.objectStore(STORE).get(k);
+    req.onsuccess=e=>res(e.target.result);
+    req.onerror=e=>rej(e);
+  });
+}
+function idbSet(k,v){
+  return new Promise((res,rej)=>{
+    const tx=idb.transaction(STORE,'readwrite');
+    const req=tx.objectStore(STORE).put(v,k);
+    req.onsuccess=()=>res();
+    req.onerror=e=>rej(e);
+  });
+}
 
 // ── DB ──
-let db=ld('cpdb2')||{
+let db={
   clubes:[
     {id:'c1',nombre:'C.E. Ròtova',contacto:'',tel:'',foto:''},
     {id:'c2',nombre:'U.E. Almoines',contacto:'',tel:'',foto:''},
@@ -360,7 +397,15 @@ let db=ld('cpdb2')||{
     {id:'g6',porteroId:'p4',fecha:'2026-05-06',nombre:'Alzira vs Carcaixent',lv:'Local',resultado:'1-0',par:3,gol:0,tir:3,tipos:[],pos:'Correcta',aereo:'Bueno',resumen:'Portería a cero'}
   ]
 };
-function sdb(){sv('cpdb2',db)}
+
+async function sdb(){
+  try{
+    await idbSet('cpdb3',JSON.parse(JSON.stringify(db)));
+  }catch(e){
+    console.error('Error guardando:',e);
+    toast('❌ Error al guardar datos');
+  }
+}
 
 let hist=[],cur='inicio',curPid=null,curCid=null;
 
@@ -389,7 +434,24 @@ function previewPhoto(inpId,prevId,icoId){
 }
 function getPhotoData(inpId){
   const f=document.getElementById(inpId).files[0];if(!f)return null;
-  return new Promise(res=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.readAsDataURL(f)});
+  return new Promise(res=>{
+    const r=new FileReader();
+    r.onload=function(e){
+      const img=new Image();
+      img.onload=function(){
+        const MAX=300,q=0.65;
+        let w=img.width,h=img.height;
+        if(w>h){if(w>MAX){h=Math.round(h*MAX/w);w=MAX;}}
+        else{if(h>MAX){w=Math.round(w*MAX/h);h=MAX;}}
+        const c=document.createElement('canvas');
+        c.width=w;c.height=h;
+        c.getContext('2d').drawImage(img,0,0,w,h);
+        res(c.toDataURL('image/jpeg',q));
+      };
+      img.src=e.target.result;
+    };
+    r.readAsDataURL(f);
+  });
 }
 
 // ── NAVIGATION ──
@@ -1201,43 +1263,105 @@ function printClubInforme(cid){
 }
 
 // ── BACKUP / RESTAURACIÓN ──
-function exportarDatos(){
-  const exportData={version:2,fecha:new Date().toISOString(),db:db};
-  const json=JSON.stringify(exportData,null,2);
-  const blob=new Blob([json],{type:'application/json'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  const fecha=new Date().toLocaleDateString('es-ES').replace(/\//g,'-');
-  a.href=url;a.download='porteros-backup-'+fecha+'.json';
-  document.body.appendChild(a);a.click();
-  document.body.removeChild(a);URL.revokeObjectURL(url);
-  toast('✅ Copia exportada correctamente');
+function getBackupJson(){
+  return JSON.stringify({version:2,fecha:new Date().toISOString(),db:db});
 }
 
-function importarDatos(inp){
+function procesarBackupStr(str){
+  // strip any wrapping whitespace/newlines
+  str = str.trim();
+  const parsed = JSON.parse(str);
+  if(parsed.db&&parsed.db.clubes&&parsed.db.porteros) return parsed.db;
+  if(parsed.clubes&&parsed.porteros) return parsed;
+  return null;
+}
+
+function exportarDatos(){
+  try{
+    const json=getBackupJson();
+    const blob=new Blob([json],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    const fecha=new Date().toLocaleDateString('es-ES').replace(/\//g,'-');
+    a.href=url;a.download='porteros-backup-'+fecha+'.json';
+    document.body.appendChild(a);a.click();
+    document.body.removeChild(a);URL.revokeObjectURL(url);
+    toast('✅ Fichero descargado');
+  }catch(e){
+    toast('❌ Error al descargar');
+  }
+}
+
+function exportarTexto(){
+  const area=document.getElementById('export-text-area');
+  const ta=document.getElementById('export-textarea');
+  const json=getBackupJson();
+  ta.value=json;
+  area.style.display='block';
+  ta.select();
+  document.getElementById('copy-ok').style.display='none';
+}
+
+function copiarTexto(){
+  const ta=document.getElementById('export-textarea');
+  ta.select();
+  ta.setSelectionRange(0,999999);
+  try{
+    navigator.clipboard.writeText(ta.value).then(()=>{
+      document.getElementById('copy-ok').style.display='block';
+      toast('✅ Texto copiado');
+    }).catch(()=>{
+      document.execCommand('copy');
+      document.getElementById('copy-ok').style.display='block';
+      toast('✅ Texto copiado');
+    });
+  }catch(e){
+    document.execCommand('copy');
+    document.getElementById('copy-ok').style.display='block';
+    toast('✅ Texto copiado');
+  }
+}
+
+function importarFichero(inp){
   const file=inp.files[0];if(!file)return;
   const st=document.getElementById('import-status');
   st.textContent='Leyendo fichero...';st.style.color='#666';
   const r=new FileReader();
   r.onload=function(e){
     try{
-      const parsed=JSON.parse(e.target.result);
-      let importedDb=null;
-      if(parsed.db&&parsed.db.clubes&&parsed.db.porteros){importedDb=parsed.db;}
-      else if(parsed.clubes&&parsed.porteros){importedDb=parsed;}
+      const importedDb=procesarBackupStr(e.target.result);
       if(!importedDb){st.textContent='❌ Fichero no válido.';st.style.color='#A32D2D';return}
-      const msg='¿Importar datos?\n\n• '+( importedDb.clubes?.length||0)+' clubes\n• '+(importedDb.porteros?.length||0)+' porteros\n• '+(importedDb.entrenos?.length||0)+' entrenamientos\n• '+(importedDb.partidos?.length||0)+' partidos\n\n⚠️ Esto reemplazará todos los datos actuales.';
-      if(!confirm(msg)){inp.value='';st.textContent='';return}
-      db=importedDb;sdb();
-      st.innerHTML='✅ <strong>Datos importados correctamente.</strong>';st.style.color='#3B6D11';
-      toast('✅ Importación completada');
-      renderBackupStats();
-      setTimeout(function(){st.textContent='';inp.value='';},3000);
+      confirmarImport(importedDb,function(){inp.value='';st.textContent='';});
     }catch(err){
-      st.textContent='❌ Error al leer el fichero. Asegúrate de que es un backup válido.';
-      st.style.color='#A32D2D';
+      st.textContent='❌ Error al leer el fichero.';st.style.color='#A32D2D';
     }
   };r.readAsText(file);
+}
+
+function importarTexto(){
+  const st=document.getElementById('import-status');
+  const txt=document.getElementById('import-textarea').value.trim();
+  if(!txt){st.textContent='❌ El campo está vacío. Pega el texto del backup.';st.style.color='#A32D2D';return}
+  try{
+    const importedDb=procesarBackupStr(txt);
+    if(!importedDb){st.textContent='❌ Texto no válido. Asegúrate de pegar el backup completo.';st.style.color='#A32D2D';return}
+    confirmarImport(importedDb,function(){document.getElementById('import-textarea').value='';st.textContent='';});
+  }catch(err){
+    st.textContent='❌ No se pudo leer el texto. Pega el backup completo sin modificar.';st.style.color='#A32D2D';
+  }
+}
+
+async function confirmarImport(importedDb, onOk){
+  const st=document.getElementById('import-status');
+  const msg='¿Restaurar datos?\n\n• '+(importedDb.clubes?.length||0)+' clubes\n• '+(importedDb.porteros?.length||0)+' porteros\n• '+(importedDb.entrenos?.length||0)+' entrenamientos\n• '+(importedDb.partidos?.length||0)+' partidos\n\n⚠️ Se reemplazarán los datos actuales.';
+  if(!confirm(msg)){if(onOk)onOk();return}
+  db=importedDb;
+  await sdb();
+  st.innerHTML='✅ <strong>Datos restaurados correctamente.</strong>';st.style.color='#3B6D11';
+  toast('✅ Restauración completada');
+  renderBackupStats();
+  renderInicio();
+  setTimeout(function(){st.textContent='';if(onOk)onOk();},3000);
 }
 
 function renderBackupStats(){
@@ -1254,12 +1378,32 @@ function renderBackupStats(){
 }
 
 // ── INIT ──
-renderInicio();
-
-// patch showPage for backup
-const _origShowPage=showPage;
-// add backup to TITLES and handle renderBackupStats
-const _origNav=navTo;
+async function iniciarApp(){
+  try{
+    await abrirIDB();
+    // Intentar migrar desde localStorage si existe
+    try{
+      const viejo=localStorage.getItem('cpdb2');
+      if(viejo){
+        const parsed=JSON.parse(viejo);
+        if(parsed&&parsed.clubes){
+          await idbSet('cpdb3',parsed);
+          localStorage.removeItem('cpdb2');
+          console.log('Migrado de localStorage a IndexedDB');
+        }
+      }
+    }catch(e){}
+    // Cargar datos de IndexedDB
+    const guardado=await idbGet('cpdb3');
+    if(guardado&&guardado.clubes){
+      db=guardado;
+    }
+  }catch(e){
+    console.warn('IndexedDB no disponible, usando datos en memoria:',e);
+  }
+  renderInicio();
+}
+iniciarApp();
 </script>
 </body>
 </html>
