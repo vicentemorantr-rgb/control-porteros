@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Control de Porteros</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#185FA5;--blue-light:#E6F1FB;
+  --green:#3B6D11;--green-light:#EAF3DE;
+  --amber:#854F0B;--amber-light:#FAEEDA;
+  --red:#A32D2D;--red-light:#FCEBEB;
+  --border:#e0e0dc;--bg:#f8f8f6;--white:#fff;
+  --text:#1a1a18;--text2:#666;--gray:#F5F5F3;
+  --radius:10px;--rsm:6px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+.app{max-width:500px;margin:0 auto;min-height:100vh;background:var(--white);display:flex;flex-direction:column}
+.topbar{background:var(--blue);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100}
+.topbar .back{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:0;display:none;line-height:1}
+.topbar h1{font-size:16px;font-weight:600;flex:1}
+.topbar .top-actions{display:flex;gap:6px}
+.top-btn{background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:var(--rsm);padding:5px 9px;cursor:pointer;font-size:13px;font-family:inherit}
+.nav{display:flex;border-top:1px solid var(--border);background:var(--white);position:sticky;bottom:0;z-index:100}
+.nav button{flex:1;padding:8px 2px 6px;border:none;background:none;cursor:pointer;font-size:10px;color:#888;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit}
+.nav button .ico{font-size:20px}
+.nav button.active{color:var(--blue)}
+.page{display:none;padding:14px 14px 90px}
+.page.active{display:block}
+
+/* CARDS */
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;cursor:pointer}
+.card:active{background:var(--gray)}
+.card-row{display:flex;align-items:center;gap:12px}
+.avatar{width:46px;height:46px;border-radius:50%;background:var(--blue-light);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar-sq{width:46px;height:46px;border-radius:var(--rsm);background:var(--gray);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;overflow:hidden}
+.avatar-sq img{width:100%;height:100%;object-fit:contain}
+.pname{font-size:15px;font-weight:600}
+.psub{font-size:13px;color:var(--text2)}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.bg{background:var(--blue-light);color:var(--blue)}
+.gg{background:var(--green-light);color:var(--green)}
+.ga{background:var(--amber-light);color:var(--amber)}
+.gr{background:var(--red-light);color:var(--red)}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.stat-box{background:var(--gray);border-radius:var(--rsm);padding:10px 12px}
+.stat-label{font-size:11px;color:var(--text2);margin-bottom:2px}
+.stat-val{font-size:22px;font-weight:700}
+.stitle{font-size:12px;font-weight:600;color:var(--text2);margin:14px 0 8px;text-transform:uppercase;letter-spacing:.5px}
+
+/* FORMS */
+.fg{margin-bottom:13px}
+.fl{font-size:13px;color:var(--text2);margin-bottom:5px;display:block}
+.fc{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--rsm);font-size:15px;color:var(--text);background:var(--white);font-family:inherit}
+.fc:focus{outline:none;border-color:var(--blue)}
+textarea.fc{resize:vertical;min-height:70px}
+.stepper{display:flex;align-items:center}
+.stepper button{width:38px;height:38px;border:1px solid var(--border);background:var(--gray);cursor:pointer;font-size:20px;color:var(--text);font-family:inherit}
+.stepper button:first-child{border-radius:var(--rsm) 0 0 var(--rsm)}
+.stepper button:last-child{border-radius:0 var(--rsm) var(--rsm) 0}
+.stepper input{width:52px;height:38px;border:1px solid var(--border);border-left:none;border-right:none;text-align:center;font-size:16px;font-weight:600;color:var(--text);background:var(--white);font-family:inherit}
+.trow{display:flex;gap:6px;flex-wrap:wrap}
+.tb{padding:8px 10px;border:1px solid var(--border);border-radius:var(--rsm);background:none;cursor:pointer;font-size:13px;color:var(--text2);font-family:inherit;flex:1;min-width:55px;text-align:center}
+.tb.active{background:var(--blue-light);border-color:var(--blue);color:var(--blue);font-weight:600}
+.btn{width:100%;padding:13px;background:var(--blue);color:#fff;border:none;border-radius:var(--radius);font-size:15px;font-weight:600;cursor:pointer;margin-top:6px;font-family:inherit}
+.btn2{width:100%;padding:11px;background:none;color:var(--blue);border:1px solid var(--blue);border-radius:var(--radius);font-size:14px;cursor:pointer;margin-top:8px;font-family:inherit}
+.btn-sm{padding:6px 12px;border:none;border-radius:var(--rsm);cursor:pointer;font-size:13px;font-family:inherit;font-weight:500}
+.btn-edit{background:var(--blue-light);color:var(--blue)}
+.btn-del{background:var(--red-light);color:var(--red)}
+.btn-print{background:var(--green-light);color:var(--green)}
+
+/* PHOTO UPLOAD */
+.photo-box{width:90px;height:90px;border-radius:50%;border:2px dashed var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;flex-shrink:0;background:var(--gray)}
+.photo-box img{width:100%;height:100%;object-fit:cover}
+.photo-box-sq{width:90px;height:90px;border-radius:var(--rsm);border:2px dashed var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;flex-shrink:0;background:var(--gray)}
+.photo-box-sq img{width:100%;height:100%;object-fit:contain}
+.photo-hint{font-size:10px;color:var(--text2);margin-top:4px;text-align:center}
+
+/* INFORME */
+.abox{border-radius:var(--radius);padding:14px;text-align:center;margin-bottom:10px}
+.ah{background:var(--green-light)}.am{background:var(--amber-light)}.al{background:var(--red-light)}
+.apct{font-size:32px;font-weight:700}
+.ah .apct{color:var(--green)}.am .apct{color:var(--amber)}.al .apct{color:var(--red)}
+.asub{font-size:12px;margin-top:2px}
+.ah .asub{color:var(--green)}.am .asub{color:var(--amber)}.al .asub{color:var(--red)}
+.ic{background:var(--gray);border-radius:var(--radius);padding:12px;margin-bottom:10px}
+.it{font-size:13px;font-weight:700;color:var(--blue);margin-bottom:10px}
+.ir{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px solid var(--border)}
+.ir:last-child{border:none}
+.ik{color:var(--text2)}
+.iv{font-weight:600}
+.br{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.bl{font-size:12px;color:var(--text2);width:85px;flex-shrink:0;text-align:right}
+.bb{flex:1;height:14px;background:var(--border);border-radius:20px;overflow:hidden}
+.bf{height:100%;border-radius:20px;background:var(--blue)}
+.bn{font-size:12px;font-weight:600;width:30px}
+
+/* LIST */
+.li{display:flex;align-items:flex-start;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--border)}
+.li:last-child{border:none}
+.li-actions{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;margin-left:8px}
+.cr{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.ch{padding:2px 7px;border-radius:20px;font-size:11px;background:var(--gray);color:var(--text2)}
+
+/* TABS */
+.tabs{display:flex;border:1px solid var(--border);border-radius:var(--rsm);overflow:hidden;margin-bottom:14px}
+.tab{flex:1;padding:8px 4px;border:none;background:none;cursor:pointer;font-size:12px;color:var(--text2);font-family:inherit}
+.tab.active{background:var(--blue);color:#fff;font-weight:600}
+.frow{display:flex;gap:8px;margin-bottom:10px}
+.frow select{flex:1;padding:8px;border:1px solid var(--border);border-radius:var(--rsm);font-size:13px;color:var(--text);background:var(--white);font-family:inherit}
+
+.empty{text-align:center;padding:40px 20px;color:var(--text2)}
+.dh{display:flex;align-items:center;gap:14px;padding:14px;background:var(--blue-light);border-radius:var(--radius);margin-bottom:14px}
+.dh .avatar{width:60px;height:60px;font-size:20px}
+
+.toast{position:fixed;top:68px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 22px;border-radius:20px;font-size:13px;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:none;align-items:flex-end}
+.modal-overlay.open{display:flex}
+.modal{background:var(--white);border-radius:var(--radius) var(--radius) 0 0;padding:20px;width:100%;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:16px}
+.modal-close{float:right;background:none;border:none;font-size:22px;cursor:pointer;color:var(--text2);margin-top:-4px}
+
+/* PRINT */
+@media print{
+  .nav,.topbar,.top-actions,.no-print{display:none!important}
+  .page{display:block!important;padding:0!important}
+  body{background:white}
+  .app{max-width:100%}
+  .print-section{page-break-after:always}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <button class="back" id="backBtn" onclick="goBack()">&#8592;</button>
+    <h1 id="pageTitle">Control de Porteros</h1>
+    <div class="top-actions" id="top-actions"></div>
+  </div>
+
+  <!-- INICIO / CLUBES -->
+  <div class="page active" id="page-inicio">
+    <div class="stitle">Resumen</div>
+    <div class="stats-grid" id="stats-grid"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div class="stitle" style="margin-bottom:0">Clubes</div>
+      <button class="btn-sm btn-edit no-print" style="margin-top:8px" onclick="showPage('nuevo-club')">+ Club</button>
+    </div>
+    <div style="margin-top:8px" id="clubes-list"></div>
+  </div>
+
+
+  <!-- LISTA GLOBAL PORTEROS -->
+  <div class="page" id="page-porteros">
+    <div class="frow">
+      <select id="f-club" onchange="renderPorteros()"><option value="">Todos los clubes</option></select>
+      <select id="f-cat" onchange="renderPorteros()"><option value="">Todas las categorías</option><option>Querubín</option><option>Pre-benjamín</option><option>Benjamín</option><option>Alevín</option><option>Infantil</option><option>Cadete</option><option>Juvenil</option><option>Amateur</option></select>
+    </div>
+    <div id="porteros-list"></div>
+  </div>
+
+  <!-- PORTEROS DE UN CLUB -->
+  <div class="page" id="page-club-det">
+    <div class="dh" id="club-header"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div class="stitle" style="margin:0">Porteros</div>
+      <button class="btn-sm btn-edit no-print" onclick="showPage('nuevo-portero')">+ Portero</button>
+    </div>
+    <div id="club-porteros-list"></div>
+  </div>
+
+  <!-- DETALLE PORTERO -->
+  <div class="page" id="page-det">
+    <div class="dh" id="det-header"></div>
+    <div class="tabs" id="dtabs">
+      <button class="tab active" onclick="showDTab('inf',this)">Informe</button>
+      <button class="tab" onclick="showDTab('ent',this)">Entrenos</button>
+      <button class="tab" onclick="showDTab('par',this)">Partidos</button>
+      <button class="tab" onclick="showDTab('evo',this)">Evolución</button>
+    </div>
+    <div id="d-inf"></div>
+    <div id="d-ent" style="display:none"></div>
+    <div id="d-par" style="display:none"></div>
+    <div id="d-evo" style="display:none"></div>
+  </div>
+
+  <!-- NUEVO/EDITAR ENTRENAMIENTO -->
+  <div class="page" id="page-entreno">
+    <div class="fg"><label class="fl">Portero</label><select class="fc" id="e-por"></select></div>
+    <div class="fg"><label class="fl">Fecha</label><input type="date" class="fc" id="e-fec"></div>
+    <div class="fg"><label class="fl">Asistencia</label><div class="trow" id="e-as"><button class="tb active" onclick="tog(this,'e-as')">Sí</button><button class="tb" onclick="tog(this,'e-as')">No</button><button class="tb" onclick="tog(this,'e-as')">Justificada</button></div></div>
+    <div id="e-metrics">
+      <div class="fg"><label class="fl">Blocajes (0–5)</label><div class="stepper"><button onclick="stp('e-blo',-1)">−</button><input type="number" id="e-blo" value="0" min="0" max="5"><button onclick="stp('e-blo',1)">+</button></div></div>
+      <div class="fg"><label class="fl">Despejes (0–5)</label><div class="stepper"><button onclick="stp('e-des',-1)">−</button><input type="number" id="e-des" value="0" min="0" max="5"><button onclick="stp('e-des',1)">+</button></div></div>
+      <div class="fg"><label class="fl">Caídas / Estiradas (0–5)</label><div class="stepper"><button onclick="stp('e-cai',-1)">−</button><input type="number" id="e-cai" value="0" min="0" max="5"><button onclick="stp('e-cai',1)">+</button></div></div>
+      <div class="fg"><label class="fl">Juego con los pies (0–5)</label><div class="stepper"><button onclick="stp('e-pie',-1)">−</button><input type="number" id="e-pie" value="0" min="0" max="5"><button onclick="stp('e-pie',1)">+</button></div></div>
+      <div class="fg"><label class="fl">Juego aéreo (0–5)</label><div class="stepper"><button onclick="stp('e-aer',-1)">−</button><input type="number" id="e-aer" value="0" min="0" max="5"><button onclick="stp('e-aer',1)">+</button></div></div>
+    </div>
+    <div class="fg"><label class="fl">Observaciones</label><textarea class="fc" id="e-obs" placeholder="Notas del entrenamiento..."></textarea></div>
+    <button class="btn" id="e-save-btn" onclick="saveEntreno()">💾 Guardar entrenamiento</button>
+    <input type="hidden" id="e-edit-id">
+  </div>
+
+  <!-- NUEVO/EDITAR PARTIDO -->
+  <div class="page" id="page-partido">
+    <div class="fg"><label class="fl">Portero</label><select class="fc" id="p-por"></select></div>
+    <div class="fg"><label class="fl">Fecha</label><input type="date" class="fc" id="p-fec"></div>
+    <div class="fg"><label class="fl">Partido</label><input type="text" class="fc" id="p-nom" placeholder="Ej: Ròtova vs Conde"></div>
+    <div class="fg"><label class="fl">Local / Visitante</label><div class="trow" id="p-lv"><button class="tb active" onclick="tog(this,'p-lv')">Local</button><button class="tb" onclick="tog(this,'p-lv')">Visitante</button></div></div>
+    <div class="fg"><label class="fl">Resultado</label><input type="text" class="fc" id="p-res" placeholder="Ej: 2-1"></div>
+    <div class="fg"><label class="fl">Paradas</label><div class="stepper"><button onclick="stp('p-par',-1)">−</button><input type="number" id="p-par" value="0" min="0"><button onclick="stp('p-par',1)">+</button></div></div>
+    <div class="fg"><label class="fl">Goles encajados</label><div class="stepper"><button onclick="stp('p-gol',-1)">−</button><input type="number" id="p-gol" value="0" min="0"><button onclick="stp('p-gol',1)">+</button></div></div>
+    <div class="fg"><label class="fl">Total tiros recibidos</label><div class="stepper"><button onclick="stp('p-tir',-1)">−</button><input type="number" id="p-tir" value="0" min="0"><button onclick="stp('p-tir',1)">+</button></div></div>
+    <div class="fg"><label class="fl">Tipo de gol encajado</label><div class="trow" id="tipos-gol"><button class="tb" onclick="this.classList.toggle('active')" data-tipo="1vs1">1vs1</button><button class="tb" onclick="this.classList.toggle('active')" data-tipo="Aéreo">Aéreo</button><button class="tb" onclick="this.classList.toggle('active')" data-tipo="Tiro lejano">Lejano</button><button class="tb" onclick="this.classList.toggle('active')" data-tipo="Falta">Falta</button><button class="tb" onclick="this.classList.toggle('active')" data-tipo="Penalti">Penalti</button></div></div>
+    <div class="fg"><label class="fl">Posición en portería</label><div class="trow" id="p-pos"><button class="tb" onclick="tog(this,'p-pos')">Correcta</button><button class="tb" onclick="tog(this,'p-pos')">Regular</button><button class="tb" onclick="tog(this,'p-pos')">Mejorable</button></div></div>
+    <div class="fg"><label class="fl">Juego aéreo</label><div class="trow" id="p-aer"><button class="tb" onclick="tog(this,'p-aer')">Bueno</button><button class="tb" onclick="tog(this,'p-aer')">Regular</button><button class="tb" onclick="tog(this,'p-aer')">Mejorable</button></div></div>
+    <div class="fg"><label class="fl">Resumen</label><textarea class="fc" id="p-rsm" placeholder="Observaciones generales..."></textarea></div>
+    <button class="btn" id="p-save-btn" onclick="savePartido()">💾 Guardar partido</button>
+    <input type="hidden" id="p-edit-id">
+  </div>
+
+  <!-- INFORMES GLOBALES -->
+  <div class="page" id="page-informes">
+    <div class="stitle">Filtrar por rango de meses</div>
+    <div class="frow">
+      <select id="i-des" onchange="renderInformes()"><option value="0">Desde (todos)</option><option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select>
+      <select id="i-has" onchange="renderInformes()"><option value="0">Hasta (todos)</option><option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select>
+    </div>
+    <div id="informes-body"></div>
+  </div>
+
+  <!-- NUEVO/EDITAR PORTERO -->
+  <div class="page" id="page-nuevo-portero">
+    <div class="fg" style="display:flex;gap:16px;align-items:center">
+      <div>
+        <div class="photo-box" id="np-photo-box" onclick="document.getElementById('np-photo-inp').click()">
+          <img id="np-photo-preview" src="" style="display:none">
+          <span id="np-photo-ico" style="font-size:28px">👤</span>
+        </div>
+        <div class="photo-hint">Foto portero</div>
+      </div>
+      <input type="file" id="np-photo-inp" accept="image/*" style="display:none" onchange="previewPhoto('np-photo-inp','np-photo-preview','np-photo-ico')">
+      <div style="flex:1">
+        <div class="fg"><label class="fl">Nombre completo</label><input type="text" class="fc" id="np-nom" placeholder="Nombre del portero"></div>
+        <div class="fg"><label class="fl">Teléfono</label><input type="tel" class="fc" id="np-tel" placeholder="6XX XXX XXX"></div>
+      </div>
+    </div>
+    <div class="fg"><label class="fl">Club</label><select class="fc" id="np-clu"></select></div>
+    <div class="fg"><label class="fl">Categoría</label><div class="trow" id="np-cat" style="flex-wrap:wrap"><button class="tb" onclick="tog(this,'np-cat')" style="flex:none;min-width:auto;padding:7px 10px">Querubín</button><button class="tb" onclick="tog(this,'np-cat')" style="flex:none;min-width:auto;padding:7px 10px">Pre-benjamín</button><button class="tb" onclick="tog(this,'np-cat')" style="flex:none;min-width:auto;padding:7px 10px">Benjamín</button><button class="tb" onclick="tog(this,'np-cat')" style="flex:none;min-width:auto;padding:7px 10px">Alevín</button><button class="tb" onclick="tog(this,'np-cat')" style="flex:none;min-width:auto;padding:7px 10px">Infantil</button><button class="tb" onclick="tog(this,'np-cat')" style="flex:none;min-width:auto;padding:7px 10px">Cadete</button><button class="tb" onclick="tog(this,'np-cat')" style="flex:none;min-width:auto;padding:7px 10px">Juvenil</button><button class="tb active" onclick="tog(this,'np-cat')" style="flex:none;min-width:auto;padding:7px 10px">Amateur</button></div></div>
+    <div class="fg"><label class="fl">Posición de nacimiento / Observaciones</label><textarea class="fc" id="np-obs" placeholder="Aspectos a trabajar, características..."></textarea></div>
+    <button class="btn" id="np-save-btn" onclick="savePortero()">✅ Guardar portero</button>
+    <input type="hidden" id="np-edit-id">
+  </div>
+
+  <!-- NUEVO/EDITAR CLUB -->
+  <div class="page" id="page-nuevo-club">
+    <div class="fg" style="display:flex;gap:16px;align-items:center">
+      <div>
+        <div class="photo-box-sq" id="nc-photo-box" onclick="document.getElementById('nc-photo-inp').click()">
+          <img id="nc-photo-preview" src="" style="display:none">
+          <span id="nc-photo-ico" style="font-size:28px">🛡️</span>
+        </div>
+        <div class="photo-hint">Escudo</div>
+      </div>
+      <input type="file" id="nc-photo-inp" accept="image/*" style="display:none" onchange="previewPhoto('nc-photo-inp','nc-photo-preview','nc-photo-ico')">
+      <div style="flex:1">
+        <div class="fg"><label class="fl">Nombre del club</label><input type="text" class="fc" id="nc-nom" placeholder="Nombre del club"></div>
+        <div class="fg"><label class="fl">Persona de contacto</label><input type="text" class="fc" id="nc-cont" placeholder="Nombre"></div>
+        <div class="fg"><label class="fl">Teléfono contacto</label><input type="tel" class="fc" id="nc-tel" placeholder="6XX XXX XXX"></div>
+      </div>
+    </div>
+    <button class="btn" id="nc-save-btn" onclick="saveClub()">✅ Guardar club</button>
+    <input type="hidden" id="nc-edit-id">
+  </div>
+
+  <!-- BACKUP / RESTAURACIÓN -->
+  <div class="page" id="page-backup">
+    <div style="background:var(--blue-light);border-radius:var(--radius);padding:14px;margin-bottom:16px">
+      <div style="font-size:14px;font-weight:600;color:var(--blue);margin-bottom:6px">📱 ↔️ 💻 Sincronización entre dispositivos</div>
+      <div style="font-size:13px;color:var(--text2)">Exporta los datos desde un dispositivo, guarda el fichero en Drive o envíatelo por WhatsApp/email, e impórtalo en el otro dispositivo.</div>
+    </div>
+
+    <div class="stitle">Exportar datos</div>
+    <div class="ic" style="margin-bottom:12px">
+      <div class="it">📤 Guardar copia de seguridad</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:12px">Se descargará un fichero <strong>.json</strong> con todos tus datos: clubes, porteros, entrenamientos y partidos.</div>
+      <div id="backup-info" style="font-size:13px;color:var(--text2);margin-bottom:12px"></div>
+      <button class="btn" onclick="exportarDatos()">📥 Descargar copia de seguridad</button>
+    </div>
+
+    <div class="stitle">Importar datos</div>
+    <div class="ic">
+      <div class="it">📂 Restaurar desde fichero</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:12px">Selecciona el fichero <strong>.json</strong> que exportaste anteriormente. <span style="color:var(--amber);font-weight:600">⚠️ Esto reemplazará todos los datos actuales.</span></div>
+      <label style="display:block;width:100%;padding:13px;background:var(--gray);border:2px dashed var(--border);border-radius:var(--radius);text-align:center;cursor:pointer;font-size:14px;color:var(--blue);font-weight:600">
+        📂 Seleccionar fichero .json
+        <input type="file" accept=".json" id="import-file" style="display:none" onchange="importarDatos(this)">
+      </label>
+      <div id="import-status" style="margin-top:10px;font-size:13px;text-align:center"></div>
+    </div>
+
+    <div class="stitle" style="margin-top:20px">Estado actual</div>
+    <div id="backup-stats"></div>
+  </div>
+
+  <div class="nav">
+    <button class="active" onclick="navTo('inicio',this)"><span class="ico">🏠</span>Inicio</button>
+    <button onclick="navTo('porteros',this)"><span class="ico">🧤</span>Porteros</button>
+    <button onclick="navTo('entreno',this)"><span class="ico">📋</span>Entreno</button>
+    <button onclick="navTo('partido',this)"><span class="ico">⚽</span>Partido</button>
+    <button onclick="navTo('informes',this)"><span class="ico">📊</span>Informes</button>
+    <button onclick="navTo('backup',this)"><span class="ico">☁️</span>Backup</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STORAGE ──
+function ld(k){try{return JSON.parse(localStorage.getItem(k))||null}catch{return null}}
+function sv(k,v){localStorage.setItem(k,JSON.stringify(v))}
+
+// ── DB ──
+let db=ld('cpdb2')||{
+  clubes:[
+    {id:'c1',nombre:'C.E. Ròtova',contacto:'',tel:'',foto:''},
+    {id:'c2',nombre:'U.E. Almoines',contacto:'',tel:'',foto:''},
+    {id:'c3',nombre:'U.D. Beniopa',contacto:'',tel:'',foto:''},
+    {id:'c4',nombre:'C.I. Alzira F.B.',contacto:'',tel:'',foto:''},
+    {id:'c5',nombre:'U.D. Portuarios',contacto:'',tel:'',foto:''}
+  ],
+  porteros:[
+    {id:'p1',nombre:'Rubén Domenech',tel:'611581924',clubId:'c1',categoria:'Amateur',obs:'Incidir en juego aéreo',foto:''},
+    {id:'p2',nombre:'Eider',tel:'612345678',clubId:'c2',categoria:'Amateur',obs:'',foto:''},
+    {id:'p3',nombre:'Naim',tel:'634567890',clubId:'c3',categoria:'Base',obs:'',foto:''},
+    {id:'p4',nombre:'Iván',tel:'645678901',clubId:'c4',categoria:'Amateur',obs:'',foto:''}
+  ],
+  entrenos:[
+    {id:'e1',porteroId:'p1',fecha:'2026-04-19',asistencia:'Sí',blo:3,des:2,cai:4,pie:3,aer:2,obs:'Condiciones generales buenas. Incidir en juego aéreo.'},
+    {id:'e2',porteroId:'p1',fecha:'2026-05-01',asistencia:'Sí',blo:2,des:3,cai:2,pie:2,aer:2,obs:'Mejor en juego aéreo...'},
+    {id:'e3',porteroId:'p1',fecha:'2026-05-02',asistencia:'Sí',blo:2,des:3,cai:2,pie:2,aer:2,obs:'Incidir aéreo...'},
+    {id:'e4',porteroId:'p1',fecha:'2026-05-12',asistencia:'Sí',blo:3,des:2,cai:2,pie:3,aer:2,obs:'Aéreo y laterales'},
+    {id:'e5',porteroId:'p2',fecha:'2026-05-01',asistencia:'Sí',blo:3,des:3,cai:3,pie:3,aer:3,obs:'Buen entreno'},
+    {id:'e6',porteroId:'p2',fecha:'2026-05-08',asistencia:'No',blo:0,des:0,cai:0,pie:0,aer:0,obs:''},
+    {id:'e7',porteroId:'p3',fecha:'2026-05-03',asistencia:'Sí',blo:2,des:2,cai:2,pie:2,aer:2,obs:''},
+    {id:'e8',porteroId:'p4',fecha:'2026-05-05',asistencia:'Sí',blo:3,des:3,cai:2,pie:2,aer:3,obs:''}
+  ],
+  partidos:[
+    {id:'g1',porteroId:'p1',fecha:'2026-04-26',nombre:'Ròtova vs Conde',lv:'Local',resultado:'2-1',par:2,gol:1,tir:3,tipos:['Aéreo'],pos:'Correcta',aereo:'Regular',resumen:'Partido bien en líneas generales'},
+    {id:'g2',porteroId:'p1',fecha:'2026-04-27',nombre:'Villalonga vs Ròtova',lv:'Visitante',resultado:'1-3',par:1,gol:3,tir:4,tipos:['1vs1','Tiro lejano'],pos:'Regular',aereo:'Regular',resumen:'Difícil partido fuera'},
+    {id:'g3',porteroId:'p1',fecha:'2026-05-01',nombre:'Ròtova vs Piles',lv:'Local',resultado:'1-2',par:2,gol:2,tir:4,tipos:['Falta','Penalti'],pos:'Correcta',aereo:'Bueno',resumen:''},
+    {id:'g4',porteroId:'p2',fecha:'2026-05-03',nombre:'Almoines vs Gandia',lv:'Local',resultado:'3-1',par:4,gol:1,tir:5,tipos:['Tiro lejano'],pos:'Correcta',aereo:'Bueno',resumen:'Gran partido'},
+    {id:'g5',porteroId:'p3',fecha:'2026-05-04',nombre:'Beniopa vs Xeraco',lv:'Local',resultado:'2-2',par:2,gol:2,tir:4,tipos:['1vs1','Aéreo'],pos:'Regular',aereo:'Regular',resumen:''},
+    {id:'g6',porteroId:'p4',fecha:'2026-05-06',nombre:'Alzira vs Carcaixent',lv:'Local',resultado:'1-0',par:3,gol:0,tir:3,tipos:[],pos:'Correcta',aereo:'Bueno',resumen:'Portería a cero'}
+  ]
+};
+function sdb(){sv('cpdb2',db)}
+
+let hist=[],cur='inicio',curPid=null,curCid=null;
+
+// ── HELPERS ──
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function ini(n){return n.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)}
+function cnom(id){const c=db.clubes.find(c=>c.id===id);return c?c.nombre:''}
+function cfoto(id){const c=db.clubes.find(c=>c.id===id);return c?.foto||''}
+function pby(id){return db.porteros.find(p=>p.id===id)}
+function cby(id){return db.clubes.find(c=>c.id===id)}
+function fmt(iso){if(!iso)return'';const[y,m,d]=iso.split('-');return`${d}/${m}/${y}`}
+function mes(iso){return iso?parseInt(iso.split('-')[1]):0}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+function tog(btn,gid){btn.closest('.trow').querySelectorAll('.tb').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
+function stp(id,d){const el=document.getElementById(id);el.value=Math.min(parseInt(el.max)||99,Math.max(0,(parseInt(el.value)||0)+d))}
+function tval(gid){const g=document.getElementById(gid);if(!g)return'';const a=g.querySelector('.tb.active');return a?a.textContent.trim():''}
+function setTog(gid,val){const g=document.getElementById(gid);if(!g)return;g.querySelectorAll('.tb').forEach(b=>{b.classList.toggle('active',b.textContent.trim()===val)})}
+
+function previewPhoto(inpId,prevId,icoId){
+  const f=document.getElementById(inpId).files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    const img=document.getElementById(prevId);img.src=e.target.result;img.style.display='block';
+    document.getElementById(icoId).style.display='none';
+  };r.readAsDataURL(f);
+}
+function getPhotoData(inpId){
+  const f=document.getElementById(inpId).files[0];if(!f)return null;
+  return new Promise(res=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.readAsDataURL(f)});
+}
+
+// ── NAVIGATION ──
+const SUB=['club-det','det','entreno','partido','nuevo-portero','nuevo-club','porteros'];
+const TITLES={inicio:'Control de Porteros',porteros:'Porteros',informes:'Informes',entreno:'Nuevo entrenamiento',partido:'Nuevo partido','nuevo-portero':'Nuevo portero','nuevo-club':'Nuevo club','club-det':'','det':'',backup:'Backup / Restauración'};
+
+function showPage(id,addH=true){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const p=document.getElementById('page-'+id);if(p)p.classList.add('active');
+  if(addH&&id!==cur)hist.push(cur);
+  cur=id;
+  document.getElementById('backBtn').style.display=SUB.includes(id)?'block':'none';
+  let title=TITLES[id]||'';
+  if(id==='det'&&curPid)title=pby(curPid)?.nombre||'Portero';
+  if(id==='club-det'&&curCid)title=cby(curCid)?.nombre||'Club';
+  if(id==='nuevo-portero')title=document.getElementById('np-edit-id').value?'Editar portero':'Nuevo portero';
+  if(id==='nuevo-club')title=document.getElementById('nc-edit-id').value?'Editar club':'Nuevo club';
+  if(id==='entreno')title=document.getElementById('e-edit-id').value?'Editar entrenamiento':'Nuevo entrenamiento';
+  if(id==='partido')title=document.getElementById('p-edit-id').value?'Editar partido':'Nuevo partido';
+  document.getElementById('pageTitle').textContent=title;
+  // top action buttons
+  const ta=document.getElementById('top-actions');ta.innerHTML='';
+  if(id==='det'&&curPid){
+    ta.innerHTML=`<button class="top-btn no-print" onclick="editPortero('${curPid}')">✏️ Editar</button><button class="top-btn no-print" onclick="printPage()">🖨️</button><button class="top-btn no-print" style="background:rgba(163,45,45,0.3)" onclick="delPortero('${curPid}')">🗑️</button>`;
+  }
+  if(id==='club-det'&&curCid){
+    ta.innerHTML=`<button class="top-btn no-print" onclick="printClubInforme('${curCid}')">📋 Informe</button><button class="top-btn no-print" onclick="editClub('${curCid}')">✏️ Editar</button><button class="top-btn no-print" style="background:rgba(163,45,45,0.3)" onclick="delClub('${curCid}')">🗑️</button>`;
+  }
+  if(id==='informes'){
+    ta.innerHTML=`<button class="top-btn no-print" onclick="printPage()">🖨️</button>`;
+  }
+  window.scrollTo(0,0);
+  if(id==='inicio')renderInicio();
+  if(id==='club-det')renderClubDet();
+  if(id==='informes')renderInformes();
+  if(id==='entreno')initEForm();
+  if(id==='partido')initPForm();
+  if(id==='nuevo-portero')initNPForm();
+  if(id==='nuevo-club')initNCForm();
+  if(id==='backup'){renderBackupStats();}
+  if(id==='porteros')renderPorteros();
+}
+
+function navTo(id,btn){
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');hist=[];
+  document.getElementById('e-edit-id').value='';
+  document.getElementById('p-edit-id').value='';
+  document.getElementById('np-edit-id').value='';
+  document.getElementById('nc-edit-id').value='';
+  showPage(id,false);
+}
+function goBack(){
+  if(hist.length>0)showPage(hist.pop(),false);
+  else showPage('inicio',false);
+}
+function printPage(){window.print()}
+
+// ── INICIO ──
+function renderInicio(){
+  document.getElementById('stats-grid').innerHTML=`
+    <div class="stat-box"><div class="stat-label">Clubes</div><div class="stat-val">${db.clubes.length}</div></div>
+    <div class="stat-box"><div class="stat-label">Porteros</div><div class="stat-val">${db.porteros.length}</div></div>
+    <div class="stat-box"><div class="stat-label">Entrenamientos</div><div class="stat-val">${db.entrenos.length}</div></div>
+    <div class="stat-box"><div class="stat-label">Partidos</div><div class="stat-val">${db.partidos.length}</div></div>`;
+  const el=document.getElementById('clubes-list');
+  if(!db.clubes.length){el.innerHTML='<div class="empty">No hay clubes. Pulsa + Club para añadir.</div>';return;}
+  el.innerHTML=db.clubes.map(c=>{
+    const nPort=db.porteros.filter(p=>p.clubId===c.id).length;
+    return`<div class="card card-row" onclick="openClub('${c.id}')">
+      <div class="avatar-sq">${c.foto?`<img src="${c.foto}">`:'🛡️'}</div>
+      <div style="flex:1"><div class="pname">${c.nombre}</div><div class="psub">${nPort} portero${nPort!==1?'s':''}</div></div>
+      <span style="color:#ccc;font-size:22px">›</span>
+    </div>`;
+  }).join('');
+}
+
+
+// ── LISTA GLOBAL PORTEROS ──
+function renderPorteros(){
+  const cSel=document.getElementById('f-club');
+  if(cSel&&cSel.options.length<=1){db.clubes.forEach(c=>{const o=new Option(c.nombre,c.id);cSel.add(o)})}
+  const cf=document.getElementById('f-club')?.value||'';
+  const ctf=document.getElementById('f-cat')?.value||'';
+  let list=db.porteros;
+  if(cf)list=list.filter(p=>p.clubId===cf);
+  if(ctf)list=list.filter(p=>p.categoria===ctf);
+  const el=document.getElementById('porteros-list');
+  if(!list.length){el.innerHTML='<div class="empty">Sin porteros con ese filtro.</div>';return;}
+  el.innerHTML=list.map(p=>{
+    const es=db.entrenos.filter(e=>e.porteroId===p.id);
+    const pct=es.length?Math.round(es.filter(e=>e.asistencia==='Sí').length/es.length*100):null;
+    const cls=pct===null?'bg':pct>=90?'gg':pct>=70?'ga':'gr';
+    return`<div class="card card-row" onclick="openP('${p.id}')">
+      <div class="avatar">${p.foto?`<img src="${p.foto}">`:''}${!p.foto?ini(p.nombre):''}</div>
+      <div style="flex:1"><div class="pname">${p.nombre}</div><div class="psub">${cnom(p.clubId)} · ${p.categoria}</div></div>
+      <span class="badge ${cls}">${pct!==null?pct+'%':'–'}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── CLUB DETAIL ──
+function openClub(id){
+  curCid=id;showPage('club-det');
+}
+function renderClubDet(){
+  const c=cby(curCid);if(!c)return;
+  document.getElementById('club-header').innerHTML=`
+    <div class="avatar-sq" style="width:60px;height:60px">${c.foto?`<img src="${c.foto}">`:'🛡️'}</div>
+    <div><div style="font-size:17px;font-weight:700">${c.nombre}</div>${c.contacto?`<div style="font-size:13px;color:var(--text2)">${c.contacto}</div>`:''}${c.tel?`<div style="font-size:13px;color:var(--text2)">${c.tel}</div>`:''}</div>`;
+  const ports=db.porteros.filter(p=>p.clubId===curCid);
+  const el=document.getElementById('club-porteros-list');
+  if(!ports.length){el.innerHTML='<div class="empty">Sin porteros en este club.<br>Pulsa + Portero para añadir.</div>';return;}
+  el.innerHTML=ports.map(p=>{
+    const es=db.entrenos.filter(e=>e.porteroId===p.id);
+    const pct=es.length?Math.round(es.filter(e=>e.asistencia==='Sí').length/es.length*100):null;
+    const cls=pct===null?'bg':pct>=90?'gg':pct>=70?'ga':'gr';
+    return`<div class="card card-row" onclick="openP('${p.id}')">
+      <div class="avatar">${p.foto?`<img src="${p.foto}">`:''}${!p.foto?ini(p.nombre):''}</div>
+      <div style="flex:1"><div class="pname">${p.nombre}</div><div class="psub">${p.categoria}</div></div>
+      <span class="badge ${cls}">${pct!==null?pct+'%':'–'}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── PORTERO DETAIL ──
+function openP(id){
+  curPid=id;
+  document.querySelectorAll('#dtabs .tab').forEach((b,i)=>b.classList.toggle('active',i===0));
+  showDTab('inf',null);showPage('det');
+}
+
+function renderDetHeader(){
+  const p=pby(curPid);if(!p)return;
+  document.getElementById('det-header').innerHTML=`
+    <div class="avatar" style="width:60px;height:60px;font-size:20px">${p.foto?`<img src="${p.foto}">`:''}${!p.foto?ini(p.nombre):''}</div>
+    <div><div style="font-size:17px;font-weight:700">${p.nombre}</div>
+    <div style="font-size:13px;color:var(--text2)">${cnom(p.clubId)} · ${p.categoria}</div>
+    <div style="font-size:13px;color:var(--text2)">${p.tel||''}</div>
+    ${p.obs?`<div style="font-size:12px;color:var(--text2);margin-top:3px;font-style:italic">${p.obs}</div>`:''}
+    </div>`;
+}
+
+function showDTab(tab,btn){
+  ['inf','ent','par','evo'].forEach(t=>document.getElementById('d-'+t).style.display=t===tab?'block':'none');
+  if(btn){document.querySelectorAll('#dtabs .tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
+  renderDetHeader();
+  if(tab==='inf')renderInf();
+  if(tab==='ent')renderEnt();
+  if(tab==='par')renderPar();
+  if(tab==='evo')renderEvo();
+}
+
+function renderInf(){
+  const el=document.getElementById('d-inf');
+  el.innerHTML=`<div class="frow"><select id="d-des" onchange="calcInf()" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:var(--rsm);font-size:13px;color:var(--text);background:var(--white)"><option value="0">Desde (todos)</option><option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select><select id="d-has" onchange="calcInf()" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:var(--rsm);font-size:13px;color:var(--text);background:var(--white)"><option value="0">Hasta (todos)</option><option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select></div><div id="d-inf-body"></div>`;
+  calcInf();
+}
+
+function calcInf(){
+  const pid=curPid;
+  const des=parseInt(document.getElementById('d-des')?.value)||0;
+  const has=parseInt(document.getElementById('d-has')?.value)||0;
+  let es=db.entrenos.filter(e=>e.porteroId===pid);
+  let gs=db.partidos.filter(g=>g.porteroId===pid);
+  if(des>0){es=es.filter(e=>mes(e.fecha)>=des);gs=gs.filter(g=>mes(g.fecha)>=des)}
+  if(has>0){es=es.filter(e=>mes(e.fecha)<=has);gs=gs.filter(g=>mes(g.fecha)<=has)}
+  const tot=es.length,si=es.filter(e=>e.asistencia==='Sí').length;
+  const pct=tot?Math.round(si/tot*100):0;
+  const cls=pct>=90?'ah':pct>=70?'am':'al';
+  const eca=es.filter(e=>e.asistencia==='Sí');
+  const avs=['blo','des','cai','pie','aer'].map(k=>eca.length?(eca.reduce((s,e)=>s+(e[k]||0),0)/eca.length).toFixed(1):'0');
+  const lbs=['Blocajes','Despejes','Caídas/Estiradas','Juego de pies','Juego aéreo'];
+  const tpar=gs.reduce((s,g)=>s+(g.par||0),0);
+  const tgol=gs.reduce((s,g)=>s+(g.gol||0),0);
+  const ttir=gs.reduce((s,g)=>s+(g.tir||0),0);
+  const ef=ttir?Math.round(tpar/ttir*100):0;
+  const tc={};gs.forEach(g=>(g.tipos||[]).forEach(t=>{tc[t]=(tc[t]||0)+1}));
+  const tstr=Object.entries(tc).map(([k,v])=>`${k}: ${v}`).join(' · ')||'–';
+  const notas=eca.filter(e=>e.obs).map(e=>`<div class="ir"><span class="ik">${fmt(e.fecha)}</span><span class="iv" style="font-weight:400;max-width:60%;text-align:right">${e.obs}</span></div>`).join('');
+  document.getElementById('d-inf-body').innerHTML=`
+    <div class="abox ${cls}"><div class="apct">${pct}%</div><div class="asub">${si} de ${tot} sesiones</div></div>
+    <div class="ic"><div class="it">📐 Valoración técnica media (0–5)</div>${avs.map((v,i)=>`<div class="br"><span class="bl">${lbs[i]}</span><div class="bb"><div class="bf" style="width:${v/5*100}%"></div></div><span class="bn">${v}</span></div>`).join('')}</div>
+    <div class="ic"><div class="it">⚽ Estadísticas de partidos</div>
+      <div class="ir"><span class="ik">Partidos</span><span class="iv">${gs.length}</span></div>
+      <div class="ir"><span class="ik">Tiros recibidos</span><span class="iv">${ttir}</span></div>
+      <div class="ir"><span class="ik">Paradas</span><span class="iv">${tpar}</span></div>
+      <div class="ir"><span class="ik">Goles encajados</span><span class="iv">${tgol}</span></div>
+      <div class="ir"><span class="ik">Efectividad</span><span class="iv" style="color:${ef>=60?'var(--green)':'var(--amber)'}">${ef}%</span></div>
+    </div>
+    ${Object.keys(tc).length?`<div class="ic"><div class="it">🎯 Goles encajados por tipo</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:10px">Total: ${tgol} gol${tgol!==1?'es':''} en ${gs.length} partido${gs.length!==1?'s':''}</div>
+      ${Object.entries(tc).sort((a,b)=>b[1]-a[1]).map(([tipo,n])=>{
+        const pctTipo=tgol?Math.round(n/tgol*100):0;
+        return`<div class="br"><span class="bl" style="font-size:11px">${tipo}</span><div class="bb"><div class="bf" style="width:${pctTipo}%;background:${pctTipo>=30?'var(--red)':pctTipo>=15?'var(--amber)':'var(--blue)'}"></div></div><span class="bn">${n} <span style="font-size:10px;color:var(--text2)">(${pctTipo}%)</span></span></div>`;
+      }).join('')}
+      <div style="margin-top:8px;font-size:11px;color:var(--text2);font-style:italic">💡 Los tipos con mayor % son los que más hay que trabajar en entrenamientos.</div>
+    </div>`:''}
+    ${notas?`<div class="ic"><div class="it">📝 Notas de evolución</div>${notas}</div>`:''}`;
+}
+
+function renderEnt(){
+  const pid=curPid;
+  const es=db.entrenos.filter(e=>e.porteroId===pid).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const el=document.getElementById('d-ent');
+  const lista=es.map(e=>`
+    <div class="li">
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:600">${fmt(e.fecha)}</div>
+        ${e.asistencia==='Sí'?`<div class="cr"><span class="ch">Bloq:${e.blo}</span><span class="ch">Desp:${e.des}</span><span class="ch">Caíd:${e.cai}</span><span class="ch">Pies:${e.pie}</span><span class="ch">Aér:${e.aer}</span></div>`:''}
+        ${e.obs?`<div style="font-size:12px;color:var(--text2);margin-top:3px">${e.obs}</div>`:''}
+      </div>
+      <div class="li-actions">
+        <span class="badge ${e.asistencia==='Sí'?'gg':e.asistencia==='Justificada'?'ga':'gr'}">${e.asistencia}</span>
+        <div style="display:flex;gap:4px" class="no-print">
+          <button class="btn-sm btn-print" onclick="printEntreno('${e.id}')">🖨️</button>
+          <button class="btn-sm btn-edit" onclick="editEntreno('${e.id}')">✏️</button>
+          <button class="btn-sm btn-del" onclick="delE('${e.id}')">🗑</button>
+        </div>
+      </div>
+    </div>`).join('');
+  el.innerHTML=`<button class="btn no-print" onclick="showPage('entreno')">+ Nuevo entrenamiento</button><div style="margin-top:12px">${lista||'<div class="empty">Sin entrenamientos aún</div>'}</div>`;
+}
+
+function renderPar(){
+  const pid=curPid;
+  const gs=db.partidos.filter(g=>g.porteroId===pid).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const el=document.getElementById('d-par');
+  const lista=gs.map(g=>`
+    <div class="li">
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:600">${g.nombre} <span class="badge ${g.lv==='Local'?'bg':'ga'}" style="font-size:10px">${g.lv}</span></div>
+        <div style="font-size:12px;color:var(--text2)">${fmt(g.fecha)} · ${g.resultado||'–'}</div>
+        <div class="cr"><span class="ch">Paradas:${g.par}</span><span class="ch">Goles:${g.gol}</span>${g.tipos?.length?`<span class="ch">${g.tipos.join(', ')}</span>`:''}</div>
+        ${g.resumen?`<div style="font-size:12px;color:var(--text2);margin-top:3px">${g.resumen}</div>`:''}
+      </div>
+      <div class="li-actions no-print">
+        <button class="btn-sm btn-print" onclick="printPartido('${g.id}')">🖨️</button>
+        <button class="btn-sm btn-edit" onclick="editPartido('${g.id}')">✏️</button>
+        <button class="btn-sm btn-del" onclick="delG('${g.id}')">🗑</button>
+      </div>
+    </div>`).join('');
+  el.innerHTML=`<button class="btn no-print" onclick="showPage('partido')">+ Nuevo partido</button><div style="margin-top:12px">${lista||'<div class="empty">Sin partidos aún</div>'}</div>`;
+}
+
+function renderEvo(){
+  const pid=curPid;
+  const es=db.entrenos.filter(e=>e.porteroId===pid&&e.asistencia==='Sí').sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const el=document.getElementById('d-evo');
+  if(es.length<2){el.innerHTML='<div class="empty">📈<br>Necesitas al menos 2 entrenamientos con asistencia para ver la evolución.</div>';return;}
+  el.innerHTML=`<div class="ic"><div class="it">📈 Evolución técnica</div><canvas id="evoc" style="width:100%;height:180px"></canvas><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:11px"><span><span style="display:inline-block;width:10px;height:3px;background:#185FA5;vertical-align:middle;margin-right:3px"></span>Blocajes</span><span><span style="display:inline-block;width:10px;height:3px;background:#3B6D11;vertical-align:middle;margin-right:3px"></span>Despejes</span><span><span style="display:inline-block;width:10px;height:3px;background:#854F0B;vertical-align:middle;margin-right:3px"></span>Aéreo</span><span><span style="display:inline-block;width:10px;height:3px;background:#A32D2D;vertical-align:middle;margin-right:3px"></span>Pies</span></div></div>`;
+  setTimeout(()=>{
+    const c=document.getElementById('evoc');if(!c)return;
+    const dpr=window.devicePixelRatio||1;
+    c.width=c.offsetWidth*dpr;c.height=180*dpr;c.style.width='100%';c.style.height='180px';
+    const ctx=c.getContext('2d');ctx.scale(dpr,dpr);
+    const W=c.offsetWidth/dpr,H=180,pad={l:8,r:8,t:8,b:26},w=W-pad.l-pad.r,h=H-pad.t-pad.b;
+    const sets=[{k:'blo',col:'#185FA5'},{k:'des',col:'#3B6D11'},{k:'aer',col:'#854F0B'},{k:'pie',col:'#A32D2D'}];
+    const n=es.length,xs=es.map((_,i)=>pad.l+(n===1?w/2:i*w/(n-1)));
+    sets.forEach(s=>{
+      ctx.beginPath();ctx.strokeStyle=s.col;ctx.lineWidth=2;
+      es.forEach((e,i)=>{const x=xs[i],y=pad.t+h-((e[s.k]||0)/5)*h;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)});
+      ctx.stroke();
+      es.forEach((e,i)=>{ctx.beginPath();ctx.arc(xs[i],pad.t+h-((e[s.k]||0)/5)*h,3.5,0,Math.PI*2);ctx.fillStyle=s.col;ctx.fill()});
+    });
+    ctx.fillStyle='#999';ctx.font='10px sans-serif';ctx.textAlign='center';
+    es.forEach((e,i)=>ctx.fillText(fmt(e.fecha).slice(0,5),xs[i],H-6));
+  },100);
+}
+
+// ── ENTRENO FORM ──
+function initEForm(){
+  const editId=document.getElementById('e-edit-id').value;
+  const s=document.getElementById('e-por');
+  s.innerHTML=db.porteros.map(p=>`<option value="${p.id}">${p.nombre}</option>`).join('');
+  if(editId){
+    const e=db.entrenos.find(x=>x.id===editId);if(!e)return;
+    s.value=e.porteroId;
+    document.getElementById('e-fec').value=e.fecha;
+    setTog('e-as',e.asistencia);
+    document.getElementById('e-blo').value=e.blo||0;
+    document.getElementById('e-des').value=e.des||0;
+    document.getElementById('e-cai').value=e.cai||0;
+    document.getElementById('e-pie').value=e.pie||0;
+    document.getElementById('e-aer').value=e.aer||0;
+    document.getElementById('e-obs').value=e.obs||'';
+    document.getElementById('e-save-btn').textContent='💾 Actualizar entrenamiento';
+  } else {
+    if(curPid)s.value=curPid;
+    document.getElementById('e-fec').value=new Date().toISOString().split('T')[0];
+    ['e-blo','e-des','e-cai','e-pie','e-aer'].forEach(id=>document.getElementById(id).value=0);
+    document.getElementById('e-obs').value='';
+    document.querySelector('#e-as .tb').click();
+    document.getElementById('e-save-btn').textContent='💾 Guardar entrenamiento';
+  }
+}
+
+function editEntreno(id){
+  document.getElementById('e-edit-id').value=id;
+  showPage('entreno');
+}
+
+function saveEntreno(){
+  const as=tval('e-as')||'Sí';
+  const editId=document.getElementById('e-edit-id').value;
+  const data={porteroId:document.getElementById('e-por').value,fecha:document.getElementById('e-fec').value,asistencia:as,
+    blo:as==='Sí'?+document.getElementById('e-blo').value:0,des:as==='Sí'?+document.getElementById('e-des').value:0,
+    cai:as==='Sí'?+document.getElementById('e-cai').value:0,pie:as==='Sí'?+document.getElementById('e-pie').value:0,
+    aer:as==='Sí'?+document.getElementById('e-aer').value:0,obs:document.getElementById('e-obs').value.trim()};
+  if(!data.porteroId){toast('Selecciona un portero');return}
+  if(!data.fecha){toast('Introduce la fecha');return}
+  if(editId){
+    const idx=db.entrenos.findIndex(e=>e.id===editId);
+    if(idx>=0)db.entrenos[idx]={...db.entrenos[idx],...data};
+    toast('✅ Entrenamiento actualizado');
+  } else {
+    db.entrenos.push({id:uid(),...data});
+    toast('✅ Entrenamiento guardado');
+  }
+  sdb();document.getElementById('e-edit-id').value='';goBack();
+}
+
+// ── PARTIDO FORM ──
+function initPForm(){
+  const editId=document.getElementById('p-edit-id').value;
+  const s=document.getElementById('p-por');
+  s.innerHTML=db.porteros.map(p=>`<option value="${p.id}">${p.nombre}</option>`).join('');
+  if(editId){
+    const g=db.partidos.find(x=>x.id===editId);if(!g)return;
+    s.value=g.porteroId;
+    document.getElementById('p-fec').value=g.fecha;
+    document.getElementById('p-nom').value=g.nombre||'';
+    setTog('p-lv',g.lv||'Local');
+    document.getElementById('p-res').value=g.resultado||'';
+    document.getElementById('p-par').value=g.par||0;
+    document.getElementById('p-gol').value=g.gol||0;
+    document.getElementById('p-tir').value=g.tir||0;
+    document.querySelectorAll('[data-tipo]').forEach(b=>b.classList.toggle('active',(g.tipos||[]).includes(b.dataset.tipo)));
+    if(g.pos)setTog('p-pos',g.pos);
+    if(g.aereo)setTog('p-aer',g.aereo);
+    document.getElementById('p-rsm').value=g.resumen||'';
+    document.getElementById('p-save-btn').textContent='💾 Actualizar partido';
+  } else {
+    if(curPid)s.value=curPid;
+    document.getElementById('p-fec').value=new Date().toISOString().split('T')[0];
+    ['p-nom','p-res','p-rsm'].forEach(id=>document.getElementById(id).value='');
+    ['p-par','p-gol','p-tir'].forEach(id=>document.getElementById(id).value=0);
+    document.querySelectorAll('[data-tipo]').forEach(b=>b.classList.remove('active'));
+    document.getElementById('p-save-btn').textContent='💾 Guardar partido';
+  }
+}
+
+function editPartido(id){
+  document.getElementById('p-edit-id').value=id;
+  showPage('partido');
+}
+
+function savePartido(){
+  const tipos=[...document.querySelectorAll('[data-tipo].active')].map(b=>b.dataset.tipo);
+  const editId=document.getElementById('p-edit-id').value;
+  const data={porteroId:document.getElementById('p-por').value,fecha:document.getElementById('p-fec').value,
+    nombre:document.getElementById('p-nom').value.trim(),lv:tval('p-lv')||'Local',resultado:document.getElementById('p-res').value.trim(),
+    par:+document.getElementById('p-par').value,gol:+document.getElementById('p-gol').value,tir:+document.getElementById('p-tir').value,
+    tipos,pos:tval('p-pos')||'',aereo:tval('p-aer')||'',resumen:document.getElementById('p-rsm').value.trim()};
+  if(!data.porteroId){toast('Selecciona un portero');return}
+  if(!data.fecha){toast('Introduce la fecha');return}
+  if(!data.nombre){toast('Introduce el nombre del partido');return}
+  if(editId){
+    const idx=db.partidos.findIndex(g=>g.id===editId);
+    if(idx>=0)db.partidos[idx]={...db.partidos[idx],...data};
+    toast('✅ Partido actualizado');
+  } else {
+    db.partidos.push({id:uid(),...data});
+    toast('✅ Partido guardado');
+  }
+  sdb();document.getElementById('p-edit-id').value='';goBack();
+}
+
+// ── PORTERO FORM ──
+function initNPForm(){
+  const editId=document.getElementById('np-edit-id').value;
+  const s=document.getElementById('np-clu');
+  s.innerHTML=db.clubes.map(c=>`<option value="${c.id}">${c.nombre}</option>`).join('');
+  // reset photo
+  document.getElementById('np-photo-preview').style.display='none';
+  document.getElementById('np-photo-preview').src='';
+  document.getElementById('np-photo-ico').style.display='';
+  document.getElementById('np-photo-inp').value='';
+  if(editId){
+    const p=pby(editId);if(!p)return;
+    document.getElementById('np-nom').value=p.nombre;
+    document.getElementById('np-tel').value=p.tel||'';
+    s.value=p.clubId;
+    setTog('np-cat',p.categoria||'Amateur');
+    document.getElementById('np-obs').value=p.obs||'';
+    if(p.foto){document.getElementById('np-photo-preview').src=p.foto;document.getElementById('np-photo-preview').style.display='block';document.getElementById('np-photo-ico').style.display='none';}
+    document.getElementById('np-save-btn').textContent='✅ Actualizar portero';
+  } else {
+    ['np-nom','np-tel','np-obs'].forEach(id=>document.getElementById(id).value='');
+    if(curCid)s.value=curCid;
+    document.querySelector('#np-cat .tb').click();
+    document.getElementById('np-save-btn').textContent='✅ Añadir portero';
+  }
+}
+
+function editPortero(id){
+  document.getElementById('np-edit-id').value=id;
+  showPage('nuevo-portero');
+}
+
+async function savePortero(){
+  const nom=document.getElementById('np-nom').value.trim();
+  if(!nom){toast('Introduce el nombre');return}
+  const editId=document.getElementById('np-edit-id').value;
+  let foto=editId?pby(editId)?.foto||'':'';
+  const fotoData=await getPhotoData('np-photo-inp');
+  if(fotoData)foto=fotoData;
+  const data={nombre:nom,tel:document.getElementById('np-tel').value.trim(),clubId:document.getElementById('np-clu').value,categoria:tval('np-cat')||'Amateur',obs:document.getElementById('np-obs').value.trim(),foto};
+  if(editId){
+    const idx=db.porteros.findIndex(p=>p.id===editId);
+    if(idx>=0)db.porteros[idx]={...db.porteros[idx],...data};
+    toast('✅ Portero actualizado');
+  } else {
+    db.porteros.push({id:uid(),...data});
+    toast('✅ Portero añadido');
+  }
+  sdb();document.getElementById('np-edit-id').value='';goBack();
+}
+
+// ── CLUB FORM ──
+function initNCForm(){
+  const editId=document.getElementById('nc-edit-id').value;
+  document.getElementById('nc-photo-preview').style.display='none';
+  document.getElementById('nc-photo-preview').src='';
+  document.getElementById('nc-photo-ico').style.display='';
+  document.getElementById('nc-photo-inp').value='';
+  if(editId){
+    const c=cby(editId);if(!c)return;
+    document.getElementById('nc-nom').value=c.nombre;
+    document.getElementById('nc-cont').value=c.contacto||'';
+    document.getElementById('nc-tel').value=c.tel||'';
+    if(c.foto){document.getElementById('nc-photo-preview').src=c.foto;document.getElementById('nc-photo-preview').style.display='block';document.getElementById('nc-photo-ico').style.display='none';}
+    document.getElementById('nc-save-btn').textContent='✅ Actualizar club';
+  } else {
+    ['nc-nom','nc-cont','nc-tel'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('nc-save-btn').textContent='✅ Guardar club';
+  }
+}
+
+function editClub(id){
+  document.getElementById('nc-edit-id').value=id;
+  showPage('nuevo-club');
+}
+
+async function saveClub(){
+  const nom=document.getElementById('nc-nom').value.trim();
+  if(!nom){toast('Introduce el nombre del club');return}
+  const editId=document.getElementById('nc-edit-id').value;
+  let foto=editId?cby(editId)?.foto||'':'';
+  const fotoData=await getPhotoData('nc-photo-inp');
+  if(fotoData)foto=fotoData;
+  const data={nombre:nom,contacto:document.getElementById('nc-cont').value.trim(),tel:document.getElementById('nc-tel').value.trim(),foto};
+  if(editId){
+    const idx=db.clubes.findIndex(c=>c.id===editId);
+    if(idx>=0)db.clubes[idx]={...db.clubes[idx],...data};
+    toast('✅ Club actualizado');
+  } else {
+    db.clubes.push({id:uid(),...data});
+    toast('✅ Club añadido');
+  }
+  sdb();document.getElementById('nc-edit-id').value='';goBack();
+}
+
+// ── DELETE ──
+function delE(id){if(!confirm('¿Eliminar este entrenamiento?'))return;db.entrenos=db.entrenos.filter(e=>e.id!==id);sdb();renderEnt();toast('Eliminado')}
+function delG(id){if(!confirm('¿Eliminar este partido?'))return;db.partidos=db.partidos.filter(g=>g.id!==id);sdb();renderPar();toast('Eliminado')}
+
+function delPortero(id){
+  const p=pby(id);if(!p)return;
+  const nE=db.entrenos.filter(e=>e.porteroId===id).length;
+  const nG=db.partidos.filter(g=>g.porteroId===id).length;
+  const msg='¿Eliminar a '+p.nombre+'?\n\nSe eliminarán también:\n• '+nE+' entrenamientos\n• '+nG+' partidos\n\nEsta acción no se puede deshacer.';
+  if(!confirm(msg))return;
+  db.porteros=db.porteros.filter(p=>p.id!==id);
+  db.entrenos=db.entrenos.filter(e=>e.porteroId!==id);
+  db.partidos=db.partidos.filter(g=>g.porteroId!==id);
+  sdb();toast('Portero eliminado');
+  goBack();
+}
+
+function delClub(id){
+  const c=cby(id);if(!c)return;
+  const ports=db.porteros.filter(p=>p.clubId===id);
+  const nP=ports.length;
+  const pids=ports.map(p=>p.id);
+  const nE=db.entrenos.filter(e=>pids.includes(e.porteroId)).length;
+  const nG=db.partidos.filter(g=>pids.includes(g.porteroId)).length;
+  const msg='¿Eliminar el club '+c.nombre+'?\n\nSe eliminarán también:\n• '+nP+' porteros\n• '+nE+' entrenamientos\n• '+nG+' partidos\n\nEsta acción no se puede deshacer.';
+  if(!confirm(msg))return;
+  db.clubes=db.clubes.filter(c=>c.id!==id);
+  db.porteros=db.porteros.filter(p=>p.clubId!==id);
+  db.entrenos=db.entrenos.filter(e=>!pids.includes(e.porteroId));
+  db.partidos=db.partidos.filter(g=>!pids.includes(g.porteroId));
+  sdb();toast('Club eliminado');
+  goBack();
+}
+
+// ── PRINT ──
+function printEntreno(id){
+  const e=db.entrenos.find(x=>x.id===id);if(!e)return;
+  const p=pby(e.porteroId);
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Entrenamiento ${fmt(e.fecha)}</title>
+  <style>body{font-family:Arial,sans-serif;max-width:600px;margin:40px auto;color:#222}h1{color:#185FA5;border-bottom:2px solid #185FA5;padding-bottom:8px}h2{color:#444;font-size:16px;margin-top:20px}table{width:100%;border-collapse:collapse;margin-top:8px}td{padding:8px;border-bottom:1px solid #eee}td:first-child{color:#666;width:50%}td:last-child{font-weight:600}.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;background:${e.asistencia==='Sí'?'#EAF3DE':'#FCEBEB'};color:${e.asistencia==='Sí'?'#3B6D11':'#A32D2D'}}.header-row{display:flex;align-items:center;gap:16px;margin-bottom:16px}</style>
+  </head><body>
+  <div class="header-row">
+    ${p?.foto?`<img src="${p.foto}" style="width:60px;height:60px;border-radius:50%;object-fit:cover">`:`<div style="width:60px;height:60px;border-radius:50%;background:#E6F1FB;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#185FA5">${ini(p?.nombre||'')}</div>`}
+    <div style="display:flex;align-items:center;gap:10px">
+      ${cfoto(p?.clubId||'')?`<img src="${cfoto(p?.clubId||'')}" style="width:40px;height:40px;object-fit:contain">`:''}
+      <div><h1 style="border:none;padding:0;margin:0">${p?.nombre||'–'}</h1><p style="color:#666;margin:2px 0">${cnom(p?.clubId||'')} · ${p?.categoria||''}</p></div>
+    </div>
+  </div>
+  <h1>Informe de Entrenamiento — ${fmt(e.fecha)}</h1>
+  <p><strong>Asistencia:</strong> <span class="badge">${e.asistencia}</span></p>
+  ${e.asistencia==='Sí'?`<h2>Métricas técnicas</h2>
+  <table><tr><td>Blocajes</td><td>${e.blo} / 5</td></tr><tr><td>Despejes</td><td>${e.des} / 5</td></tr><tr><td>Caídas / Estiradas</td><td>${e.cai} / 5</td></tr><tr><td>Juego de pies</td><td>${e.pie} / 5</td></tr><tr><td>Juego aéreo</td><td>${e.aer} / 5</td></tr></table>`:''}
+  ${e.obs?`<h2>Observaciones</h2><p>${e.obs}</p>`:''}
+  <p style="margin-top:40px;font-size:11px;color:#aaa">Generado el ${new Date().toLocaleDateString('es-ES')}</p>
+  </body></html>`);
+  w.document.close();setTimeout(()=>w.print(),400);
+}
+
+function printPartido(id){
+  const g=db.partidos.find(x=>x.id===id);if(!g)return;
+  const p=pby(g.porteroId);
+  const ef=g.tir?Math.round(g.par/g.tir*100):0;
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Partido ${g.nombre}</title>
+  <style>body{font-family:Arial,sans-serif;max-width:600px;margin:40px auto;color:#222}h1{color:#185FA5;border-bottom:2px solid #185FA5;padding-bottom:8px}h2{color:#444;font-size:16px;margin-top:20px}table{width:100%;border-collapse:collapse;margin-top:8px}td{padding:8px;border-bottom:1px solid #eee}td:first-child{color:#666;width:50%}td:last-child{font-weight:600}.eff{font-size:24px;font-weight:700;color:${ef>=60?'#3B6D11':'#854F0B'}}.header-row{display:flex;align-items:center;gap:16px;margin-bottom:16px}</style>
+  </head><body>
+  <div class="header-row">
+    ${p?.foto?`<img src="${p.foto}" style="width:60px;height:60px;border-radius:50%;object-fit:cover">`:`<div style="width:60px;height:60px;border-radius:50%;background:#E6F1FB;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#185FA5">${ini(p?.nombre||'')}</div>`}
+    <div style="display:flex;align-items:center;gap:10px">
+      ${cfoto(p?.clubId||'')?`<img src="${cfoto(p?.clubId||'')}" style="width:40px;height:40px;object-fit:contain">`:''}
+      <div><h1 style="border:none;padding:0;margin:0">${p?.nombre||'–'}</h1><p style="color:#666;margin:2px 0">${cnom(p?.clubId||'')} · ${p?.categoria||''}</p></div>
+    </div>
+  </div>
+  <h1>Informe Técnico de Partido — ${g.nombre}</h1>
+  <p><strong>${g.lv}</strong> &nbsp;|&nbsp; <strong>Fecha:</strong> ${fmt(g.fecha)} &nbsp;|&nbsp; <strong>Resultado:</strong> ${g.resultado||'–'}</p>
+  <h2>Estadísticas</h2>
+  <table>
+    <tr><td>Tiros recibidos</td><td>${g.tir}</td></tr>
+    <tr><td>Paradas</td><td>${g.par}</td></tr>
+    <tr><td>Goles encajados</td><td>${g.gol}</td></tr>
+    ${g.tipos?.length?`<tr><td>Tipo(s) de gol</td><td>${g.tipos.join(', ')}</td></tr>`:''}
+    ${g.pos?`<tr><td>Posición en portería</td><td>${g.pos}</td></tr>`:''}
+    ${g.aereo?`<tr><td>Juego aéreo</td><td>${g.aereo}</td></tr>`:''}
+  </table>
+  <p style="margin-top:16px">Efectividad: <span class="eff">${ef}%</span></p>
+  ${g.resumen?`<h2>Resumen</h2><p>${g.resumen}</p>`:''}
+  <p style="margin-top:40px;font-size:11px;color:#aaa">Generado el ${new Date().toLocaleDateString('es-ES')}</p>
+  </body></html>`);
+  w.document.close();setTimeout(()=>w.print(),400);
+}
+
+function printPage(){
+  // collect all informe data for current portero or global informes
+  if(cur==='det'&&curPid){
+    const p=pby(curPid);
+    const es=db.entrenos.filter(e=>e.porteroId===curPid);
+    const gs=db.partidos.filter(g=>g.porteroId===curPid);
+    const si=es.filter(e=>e.asistencia==='Sí').length;
+    const pct=es.length?Math.round(si/es.length*100):0;
+    const eca=es.filter(e=>e.asistencia==='Sí');
+    const avs=['blo','des','cai','pie','aer'].map(k=>eca.length?(eca.reduce((s,e)=>s+(e[k]||0),0)/eca.length).toFixed(1):'0');
+    const lbs=['Blocajes','Despejes','Caídas/Estiradas','Juego de pies','Juego aéreo'];
+    const tpar=gs.reduce((s,g)=>s+(g.par||0),0),ttir=gs.reduce((s,g)=>s+(g.tir||0),0);
+    const ef=ttir?Math.round(tpar/ttir*100):0;
+    const tc={};gs.forEach(g=>(g.tipos||[]).forEach(t=>{tc[t]=(tc[t]||0)+1}));
+    const w=window.open('','_blank');
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Ficha ${p?.nombre}</title>
+    <style>body{font-family:Arial,sans-serif;max-width:680px;margin:40px auto;color:#222}h1{color:#185FA5;font-size:22px}h2{color:#185FA5;font-size:15px;margin-top:22px;border-bottom:1px solid #ccc;padding-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:8px}td{padding:7px 8px;border-bottom:1px solid #eee}td:first-child{color:#666;width:50%}td:last-child{font-weight:600}.pct{font-size:28px;font-weight:700;color:${pct>=90?'#3B6D11':pct>=70?'#854F0B':'#A32D2D'}}.eff{font-size:22px;font-weight:700;color:${ef>=60?'#3B6D11':'#854F0B'}}.note{font-size:11px;color:#aaa;margin-top:40px}</style>
+    </head><body>
+    <div style="display:flex;align-items:center;gap:20px;margin-bottom:16px">
+      ${p?.foto?`<img src="${p.foto}" style="width:70px;height:70px;border-radius:50%;object-fit:cover;border:2px solid #185FA5">`:'<div style="width:70px;height:70px;border-radius:50%;background:#E6F1FB;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#185FA5">'+ini(p?.nombre||'')+'</div>'}
+      <div style="display:flex;align-items:center;gap:12px">
+        ${cfoto(p?.clubId||'')?`<img src="${cfoto(p?.clubId||'')}" style="width:50px;height:50px;object-fit:contain">`:''}
+        <div>
+          <h1 style="margin:0">${p?.nombre}</h1>
+          <p style="margin:4px 0 0">${cnom(p?.clubId||'')} · ${p?.categoria||''} ${p?.tel?'· '+p.tel:''}</p>
+          ${p?.obs?`<p style="margin:4px 0 0;font-style:italic;color:#666">${p.obs}</p>`:''}
+        </div>
+      </div>
+    </div>
+    <h2>Asistencia</h2>
+    <p class="pct">${pct}%</p><p>${si} de ${es.length} sesiones programadas</p>
+    <h2>Valoración técnica media (0–5)</h2>
+    <table>${avs.map((v,i)=>`<tr><td>${lbs[i]}</td><td>${v}</td></tr>`).join('')}</table>
+    <h2>Entrenamientos</h2>
+    <table><tr style="background:#f5f5f3"><td><strong>Fecha</strong></td><td><strong>Asistencia</strong></td><td><strong>Bloq</strong></td><td><strong>Desp</strong></td><td><strong>Caíd</strong></td><td><strong>Pies</strong></td><td><strong>Aér</strong></td><td><strong>Observaciones</strong></td></tr>
+    ${es.sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(e=>`<tr><td>${fmt(e.fecha)}</td><td>${e.asistencia}</td><td>${e.asistencia==='Sí'?e.blo:'–'}</td><td>${e.asistencia==='Sí'?e.des:'–'}</td><td>${e.asistencia==='Sí'?e.cai:'–'}</td><td>${e.asistencia==='Sí'?e.pie:'–'}</td><td>${e.asistencia==='Sí'?e.aer:'–'}</td><td style="font-size:11px">${e.obs||''}</td></tr>`).join('')}</table>
+    <h2>Partidos</h2>
+    <table><tr style="background:#f5f5f3"><td><strong>Partido</strong></td><td><strong>Fecha</strong></td><td><strong>Resultado</strong></td><td><strong>Paradas</strong></td><td><strong>Goles</strong></td><td><strong>Resumen</strong></td></tr>
+    ${gs.sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(g=>`<tr><td>${g.nombre} <em style="font-size:11px;color:#888">(${g.lv})</em></td><td>${fmt(g.fecha)}</td><td>${g.resultado||'–'}</td><td>${g.par}</td><td>${g.gol}</td><td style="font-size:11px">${g.resumen||''}</td></tr>`).join('')}</table>
+    <h2>Estadísticas de partidos</h2>
+    <table>
+      <tr><td>Partidos jugados</td><td>${gs.length}</td></tr>
+      <tr><td>Tiros recibidos</td><td>${ttir}</td></tr>
+      <tr><td>Paradas</td><td>${tpar}</td></tr>
+      <tr><td>Goles encajados</td><td>${gs.reduce((s,g)=>s+(g.gol||0),0)}</td></tr>
+      <tr><td>Efectividad</td><td class="eff" style="font-size:16px">${ef}%</td></tr>
+    </table>
+    ${Object.keys(tc).length?`
+    <h2>🎯 Goles encajados por tipo</h2>
+    <table><tr style="background:#f5f5f3"><td><strong>Tipo</strong></td><td><strong>Goles</strong></td><td><strong>%</strong></td></tr>
+    ${Object.entries(tc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const tgolT=gs.reduce((s,g)=>s+(g.gol||0),0);const pctT=tgolT?Math.round(v/tgolT*100):0;return`<tr><td>${k}</td><td>${v}</td><td style="font-weight:700;color:${pctT>=30?'#A32D2D':pctT>=15?'#854F0B':'#185FA5'}">${pctT}%</td></tr>`;}).join('')}
+    </table>
+    <p style="font-size:11px;color:#666;font-style:italic;margin-top:6px">💡 Los tipos con mayor % son los que más hay que trabajar en entrenamientos.</p>`:''}
+    <p class="note">Generado el ${new Date().toLocaleDateString('es-ES')}</p>
+    </body></html>`);
+    w.document.close();setTimeout(()=>w.print(),400);
+  } else if(cur==='informes'){
+    const rows=db.porteros.map(p=>{
+      const es=db.entrenos.filter(e=>e.porteroId===p.id);
+      const gs=db.partidos.filter(g=>g.porteroId===p.id);
+      const si=es.filter(e=>e.asistencia==='Sí').length;
+      const ap=es.length?Math.round(si/es.length*100):0;
+      const tpar=gs.reduce((s,g)=>s+(g.par||0),0),ttir=gs.reduce((s,g)=>s+(g.tir||0),0);
+      const ef=ttir?Math.round(tpar/ttir*100):null;
+      return{p,ap,ef,npar:gs.length};
+    });
+    const w=window.open('','_blank');
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Informe Global</title>
+    <style>body{font-family:Arial,sans-serif;max-width:700px;margin:40px auto;color:#222}h1{color:#185FA5}table{width:100%;border-collapse:collapse;margin-top:16px}th{background:#185FA5;color:#fff;padding:9px 10px;text-align:left}td{padding:9px 10px;border-bottom:1px solid #eee}tr:nth-child(even){background:#f9f9f7}.note{font-size:11px;color:#aaa;margin-top:40px}</style>
+    </head><body>
+    <h1>Informe Global de Porteros</h1>
+    <p>Generado el ${new Date().toLocaleDateString('es-ES')}</p>
+    <table><thead><tr><th>Portero</th><th>Club</th><th>Asistencia</th><th>Partidos</th><th>Efectividad</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><td>${r.p.nombre}</td><td>${cnom(r.p.clubId)}</td><td>${r.ap}%</td><td>${r.npar}</td><td>${r.ef!==null?r.ef+'%':'–'}</td></tr>`).join('')}</tbody></table>
+    <p class="note">Control de Porteros · ${new Date().toLocaleDateString('es-ES')}</p>
+    </body></html>`);
+    w.document.close();setTimeout(()=>w.print(),400);
+  }
+}
+
+// ── INFORMES GLOBALES ──
+function renderInformes(){
+  const des=+document.getElementById('i-des').value||0;
+  const has=+document.getElementById('i-has').value||0;
+  const el=document.getElementById('informes-body');
+  if(!db.porteros.length){el.innerHTML='<div class="empty">No hay porteros aún.</div>';return}
+  const rows=db.porteros.map(p=>{
+    let es=db.entrenos.filter(e=>e.porteroId===p.id);
+    let gs=db.partidos.filter(g=>g.porteroId===p.id);
+    if(des>0){es=es.filter(e=>mes(e.fecha)>=des);gs=gs.filter(g=>mes(g.fecha)>=des)}
+    if(has>0){es=es.filter(e=>mes(e.fecha)<=has);gs=gs.filter(g=>mes(g.fecha)<=has)}
+    const si=es.filter(e=>e.asistencia==='Sí').length;
+    const ap=es.length?Math.round(si/es.length*100):0;
+    const tpar=gs.reduce((s,g)=>s+(g.par||0),0),ttir=gs.reduce((s,g)=>s+(g.tir||0),0);
+    const ef=ttir?Math.round(tpar/ttir*100):null;
+    return{p,ap,ef,npar:gs.length};
+  });
+  el.innerHTML=`
+    <div class="ic"><div class="it">⚽ Efectividad en partidos</div>${rows.map(r=>`<div class="br"><span class="bl">${r.p.nombre.split(' ')[0]}</span><div class="bb"><div class="bf" style="width:${r.ef||0}%;background:${(r.ef||0)>=60?'var(--green)':'var(--blue)'}"></div></div><span class="bn">${r.ef!==null?r.ef+'%':'–'}</span></div>`).join('')}</div>
+    <div class="ic"><div class="it">📋 Asistencia a entrenamientos</div>${rows.map(r=>`<div class="br"><span class="bl">${r.p.nombre.split(' ')[0]}</span><div class="bb"><div class="bf" style="width:${r.ap}%;background:${r.ap>=90?'var(--green)':r.ap>=70?'var(--amber)':'var(--red)'}"></div></div><span class="bn">${r.ap}%</span></div>`).join('')}</div>
+    <div class="stitle">Tabla resumen</div>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
+      <thead><tr style="background:var(--gray)"><th style="padding:8px 6px;text-align:left;font-weight:600">Portero</th><th style="padding:8px 6px;text-align:center;font-weight:600">Asist.</th><th style="padding:8px 6px;text-align:center;font-weight:600">Partidos</th><th style="padding:8px 6px;text-align:center;font-weight:600">Efect.</th></tr></thead>
+      <tbody>${rows.map((r,i)=>`<tr style="background:${i%2?'var(--gray)':'var(--white)'}"><td style="padding:8px 6px;font-weight:500">${r.p.nombre}</td><td style="padding:8px 6px;text-align:center">${r.ap}%</td><td style="padding:8px 6px;text-align:center">${r.npar}</td><td style="padding:8px 6px;text-align:center;font-weight:600;color:${(r.ef||0)>=60?'var(--green)':'var(--text)'}">${r.ef!==null?r.ef+'%':'–'}</td></tr>`).join('')}</tbody>
+    </table></div>`;
+}
+
+// ── INFORME CLUB PARA COORDINADORES ──
+function printClubInforme(cid){
+  const c=cby(cid);if(!c)return;
+  const ports=db.porteros.filter(p=>p.clubId===cid);
+  if(!ports.length){toast('Este club no tiene porteros');return;}
+  const fecha=new Date().toLocaleDateString('es-ES');
+  
+  let body='';
+  ports.forEach(p=>{
+    const es=db.entrenos.filter(e=>e.porteroId===p.id).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+    const gs=db.partidos.filter(g=>g.porteroId===p.id).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+    const esA=es.filter(e=>e.asistencia==='Sí');
+    const si=esA.length;
+    const pct=es.length?Math.round(si/es.length*100):0;
+    const tpar=gs.reduce((s,g)=>s+(g.par||0),0);
+    const ttir=gs.reduce((s,g)=>s+(g.tir||0),0);
+    const ef=ttir?Math.round(tpar/ttir*100):null;
+    
+    // observaciones de entrenos con fecha
+    const obsEntrenos=es.filter(e=>e.obs&&e.obs.trim()).map(e=>`
+      <tr><td style="color:#666;white-space:nowrap;padding-right:12px">${fmt(e.fecha)}</td>
+      <td style="color:#555">${e.asistencia==='Sí'?'':'<em>(No asistió)</em> '}${e.obs}</td></tr>`).join('');
+    
+    // resumenes de partidos con fecha
+    const obsPartidos=gs.filter(g=>g.resumen&&g.resumen.trim()).map(g=>`
+      <tr><td style="color:#666;white-space:nowrap;padding-right:12px">${fmt(g.fecha)}</td>
+      <td><strong>${g.nombre}</strong> (${g.lv}, ${g.resultado||'–'})<br><span style="color:#555">${g.resumen}</span></td></tr>`).join('');
+
+    // metricas medias
+    const avs=['blo','des','cai','pie','aer'].map(k=>esA.length?(esA.reduce((s,e)=>s+(e[k]||0),0)/esA.length).toFixed(1):'–');
+    const lbs=['Blocajes','Despejes','Caídas','J. Pies','J. Aéreo'];
+
+    // goles por tipo con porcentaje
+    const tc={};gs.forEach(g=>(g.tipos||[]).forEach(t=>{tc[t]=(tc[t]||0)+1}));
+    const tgol=gs.reduce((s,g)=>s+(g.gol||0),0);
+    const tiposOrdenados=Object.entries(tc).sort((a,b)=>b[1]-a[1]);
+    const golesSection=tiposOrdenados.length?`
+      <div class="section-sub">🎯 Goles encajados por tipo</div>
+      <div style="font-size:11px;color:#888;margin-bottom:6px">Total: ${tgol} gol${tgol!==1?'es':''} en ${gs.length} partido${gs.length!==1?'s':''}</div>
+      <table class="obs-table" style="margin-bottom:4px">
+        <tr style="background:#f5f5f3"><td style="font-weight:600">Tipo</td><td style="font-weight:600;text-align:center">Goles</td><td style="font-weight:600;text-align:center">%</td><td style="font-weight:600">Barra</td></tr>
+        ${tiposOrdenados.map(([tipo,n])=>{
+          const pctT=tgol?Math.round(n/tgol*100):0;
+          const color=pctT>=30?'#A32D2D':pctT>=15?'#854F0B':'#185FA5';
+          return`<tr>
+            <td>${tipo}</td>
+            <td style="text-align:center;font-weight:600">${n}</td>
+            <td style="text-align:center;font-weight:700;color:${color}">${pctT}%</td>
+            <td><div style="background:#eee;border-radius:10px;height:10px;overflow:hidden"><div style="width:${pctT}%;height:100%;background:${color};border-radius:10px"></div></div></td>
+          </tr>`;
+        }).join('')}
+      </table>
+      <div style="font-size:11px;color:#666;font-style:italic;margin-top:4px">💡 Los tipos con mayor porcentaje son los que más hay que trabajar en los entrenamientos.</div>`
+    :'<div class="section-sub" style="color:#aaa">Sin datos de tipos de gol</div>';
+
+    body+=`
+    <div class="portero-section">
+      <div class="portero-header">
+        <div style="display:flex;align-items:center;gap:10px">
+          ${p.foto?`<img src="${p.foto}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #185FA5;flex-shrink:0">`:`<div style="width:48px;height:48px;border-radius:50%;background:#E6F1FB;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#185FA5;flex-shrink:0">${ini(p.nombre)}</div>`}
+          <div>
+            <div class="portero-name">${p.nombre}</div>
+            <div class="portero-sub">${p.categoria}${p.tel?' · '+p.tel:''}</div>
+            ${p.obs?`<div class="portero-obs">${p.obs}</div>`:''}
+          </div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi"><div class="kpi-val" style="color:${pct>=90?'#3B6D11':pct>=70?'#854F0B':'#A32D2D'}">${pct}%</div><div class="kpi-lbl">Asistencia</div></div>
+          <div class="kpi"><div class="kpi-val" style="color:${(ef||0)>=60?'#3B6D11':'#854F0B'}">${ef!==null?ef+'%':'–'}</div><div class="kpi-lbl">Efectividad</div></div>
+          <div class="kpi"><div class="kpi-val">${gs.length}</div><div class="kpi-lbl">Partidos</div></div>
+        </div>
+      </div>
+      
+      <div class="metricas-row">
+        ${avs.map((v,i)=>`<div class="metrica"><div class="metrica-val">${v}</div><div class="metrica-lbl">${lbs[i]}</div></div>`).join('')}
+      </div>
+
+      ${obsEntrenos?`
+      <div class="section-sub">📋 Notas de entrenamientos</div>
+      <table class="obs-table">${obsEntrenos}</table>`:'<div class="section-sub" style="color:#aaa">Sin observaciones de entrenamiento</div>'}
+
+      ${obsPartidos?`
+      <div class="section-sub">⚽ Resúmenes de partidos</div>
+      <table class="obs-table">${obsPartidos}</table>`:'<div class="section-sub" style="color:#aaa">Sin resúmenes de partidos</div>'}
+
+      ${golesSection}
+    </div>`;
+  });
+
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <title>Informe ${c.nombre} – ${fecha}</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Arial,sans-serif;color:#222;font-size:13px;background:#fff}
+    .page-wrap{max-width:750px;margin:0 auto;padding:30px 30px 50px}
+    .club-header{border-bottom:3px solid #185FA5;padding-bottom:14px;margin-bottom:24px;display:flex;align-items:center;gap:16px}
+    .club-title{font-size:22px;font-weight:700;color:#185FA5}
+    .club-sub{font-size:13px;color:#666;margin-top:3px}
+    .report-date{margin-left:auto;font-size:12px;color:#888;text-align:right}
+    .portero-section{margin-bottom:32px;padding:16px;border:1px solid #e0e0dc;border-radius:8px;break-inside:avoid}
+    .portero-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:12px}
+    .portero-name{font-size:16px;font-weight:700;color:#185FA5}
+    .portero-sub{font-size:12px;color:#888;margin-top:2px}
+    .portero-obs{font-size:12px;color:#555;font-style:italic;margin-top:4px}
+    .kpi-row{display:flex;gap:10px;flex-shrink:0}
+    .kpi{text-align:center;background:#f5f5f3;border-radius:6px;padding:6px 10px;min-width:56px}
+    .kpi-val{font-size:18px;font-weight:700}
+    .kpi-lbl{font-size:10px;color:#888;margin-top:1px}
+    .metricas-row{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+    .metrica{flex:1;min-width:50px;background:#f0f4fa;border-radius:6px;padding:6px 8px;text-align:center}
+    .metrica-val{font-size:16px;font-weight:700;color:#185FA5}
+    .metrica-lbl{font-size:10px;color:#666;margin-top:1px}
+    .section-sub{font-size:12px;font-weight:700;color:#444;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+    .obs-table{width:100%;border-collapse:collapse;font-size:12px}
+    .obs-table tr{border-bottom:1px solid #f0f0ee}
+    .obs-table tr:last-child{border:none}
+    .obs-table td{padding:5px 6px;vertical-align:top}
+    .footer{margin-top:40px;border-top:1px solid #eee;padding-top:12px;font-size:11px;color:#aaa;text-align:center}
+    @media print{body{font-size:12px}.portero-section{break-inside:avoid}}
+  </style>
+  </head><body>
+  <div class="page-wrap">
+    <div class="club-header">
+      ${c.foto?`<img src="${c.foto}" style="width:60px;height:60px;object-fit:contain;flex-shrink:0">`:''}
+      <div>
+        <div class="club-title">${c.nombre}</div>
+        <div class="club-sub">Informe de evolución de porteros${c.contacto?' · Coordinador: '+c.contacto:''}</div>
+      </div>
+      <div class="report-date">Generado el<br><strong>${fecha}</strong></div>
+    </div>
+    ${body}
+    <div class="footer">Control de Porteros · ${c.nombre} · ${fecha}</div>
+  </div>
+  </body></html>`);
+  w.document.close();setTimeout(()=>w.print(),500);
+}
+
+// ── BACKUP / RESTAURACIÓN ──
+function exportarDatos(){
+  const exportData={version:2,fecha:new Date().toISOString(),db:db};
+  const json=JSON.stringify(exportData,null,2);
+  const blob=new Blob([json],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const fecha=new Date().toLocaleDateString('es-ES').replace(/\//g,'-');
+  a.href=url;a.download='porteros-backup-'+fecha+'.json';
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);URL.revokeObjectURL(url);
+  toast('✅ Copia exportada correctamente');
+}
+
+function importarDatos(inp){
+  const file=inp.files[0];if(!file)return;
+  const st=document.getElementById('import-status');
+  st.textContent='Leyendo fichero...';st.style.color='#666';
+  const r=new FileReader();
+  r.onload=function(e){
+    try{
+      const parsed=JSON.parse(e.target.result);
+      let importedDb=null;
+      if(parsed.db&&parsed.db.clubes&&parsed.db.porteros){importedDb=parsed.db;}
+      else if(parsed.clubes&&parsed.porteros){importedDb=parsed;}
+      if(!importedDb){st.textContent='❌ Fichero no válido.';st.style.color='#A32D2D';return}
+      const msg='¿Importar datos?\n\n• '+( importedDb.clubes?.length||0)+' clubes\n• '+(importedDb.porteros?.length||0)+' porteros\n• '+(importedDb.entrenos?.length||0)+' entrenamientos\n• '+(importedDb.partidos?.length||0)+' partidos\n\n⚠️ Esto reemplazará todos los datos actuales.';
+      if(!confirm(msg)){inp.value='';st.textContent='';return}
+      db=importedDb;sdb();
+      st.innerHTML='✅ <strong>Datos importados correctamente.</strong>';st.style.color='#3B6D11';
+      toast('✅ Importación completada');
+      renderBackupStats();
+      setTimeout(function(){st.textContent='';inp.value='';},3000);
+    }catch(err){
+      st.textContent='❌ Error al leer el fichero. Asegúrate de que es un backup válido.';
+      st.style.color='#A32D2D';
+    }
+  };r.readAsText(file);
+}
+
+function renderBackupStats(){
+  const el=document.getElementById('backup-stats');if(!el)return;
+  const last=db.entrenos.length?db.entrenos.map(e=>e.fecha).sort().reverse()[0]:null;
+  el.innerHTML='<div class="stats-grid" style="margin-bottom:0">'+
+    '<div class="stat-box"><div class="stat-label">Clubes</div><div class="stat-val">'+db.clubes.length+'</div></div>'+
+    '<div class="stat-box"><div class="stat-label">Porteros</div><div class="stat-val">'+db.porteros.length+'</div></div>'+
+    '<div class="stat-box"><div class="stat-label">Entrenamientos</div><div class="stat-val">'+db.entrenos.length+'</div></div>'+
+    '<div class="stat-box"><div class="stat-label">Partidos</div><div class="stat-val">'+db.partidos.length+'</div></div>'+
+    '</div>'+(last?'<div style="font-size:12px;color:var(--text2);margin-top:8px;text-align:center">Último entreno: '+fmt(last)+'</div>':'');
+  const bi=document.getElementById('backup-info');
+  if(bi)bi.textContent='Tienes '+db.porteros.length+' porteros, '+db.entrenos.length+' entrenamientos y '+db.partidos.length+' partidos guardados.';
+}
+
+// ── INIT ──
+renderInicio();
+
+// patch showPage for backup
+const _origShowPage=showPage;
+// add backup to TITLES and handle renderBackupStats
+const _origNav=navTo;
+</script>
+</body>
+</html>
